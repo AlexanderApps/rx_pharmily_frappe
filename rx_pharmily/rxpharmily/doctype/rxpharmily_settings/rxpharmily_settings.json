@@ -1,0 +1,163 @@
+{
+ "actions": [],
+ "creation": "2026-11-26 13:00:00.000000",
+ "modified": "2026-11-26 13:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "name": "RxPharmily Settings",
+ "module": "RxPharmily",
+ "engine": "InnoDB",
+ "issingle": 1,
+ "track_changes": 1,
+ "field_order": [
+  "status",
+  "facility_name",
+  "cb_link",
+  "connector_email",
+  "linked_on",
+  "sb_conn",
+  "supabase_url",
+  "cb_conn",
+  "anon_key",
+  "refresh_token",
+  "facility_id",
+  "sb_prices",
+  "enabled",
+  "price_list",
+  "cb_prices",
+  "last_sync",
+  "last_result",
+  "last_error"
+ ],
+ "fields": [
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Not linked\nLinked\nRe-link needed",
+   "default": "Not linked",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "facility_name",
+   "fieldtype": "Data",
+   "label": "Facility on RxPharmily",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_link",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "connector_email",
+   "fieldtype": "Data",
+   "label": "Connector Account",
+   "options": "Email",
+   "read_only": 1
+  },
+  {
+   "fieldname": "linked_on",
+   "fieldtype": "Datetime",
+   "label": "Linked On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_conn",
+   "fieldtype": "Section Break",
+   "label": "Connection",
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:doc.status!='Linked'"
+  },
+  {
+   "fieldname": "supabase_url",
+   "fieldtype": "Data",
+   "label": "RxPharmily URL",
+   "options": "URL",
+   "description": "e.g. https://xxxx.supabase.co"
+  },
+  {
+   "fieldname": "cb_conn",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "anon_key",
+   "fieldtype": "Data",
+   "label": "RxPharmily Public Key",
+   "description": "The project's public (anon) key. Never the service-role key.",
+   "length": 1000
+  },
+  {
+   "fieldname": "refresh_token",
+   "fieldtype": "Password",
+   "label": "Refresh Token",
+   "hidden": 1,
+   "length": 1000
+  },
+  {
+   "fieldname": "facility_id",
+   "fieldtype": "Data",
+   "label": "Facility ID",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "sb_prices",
+   "fieldtype": "Section Break",
+   "label": "Prices"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Share Prices",
+   "default": "1",
+   "description": "Send the price list below to RxPharmily, for quoting RxRFQs. Only your facility sees it."
+  },
+  {
+   "fieldname": "price_list",
+   "fieldtype": "Link",
+   "options": "Price List",
+   "label": "Price List",
+   "description": "A selling price list. Items with \"Share with RxPharmily\" unticked are left out."
+  },
+  {
+   "fieldname": "cb_prices",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_sync",
+   "fieldtype": "Datetime",
+   "label": "Last Sync",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_result",
+   "fieldtype": "Small Text",
+   "label": "Last Result",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "Last Error",
+   "read_only": 1,
+   "depends_on": "last_error"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
