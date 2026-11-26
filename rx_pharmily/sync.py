@@ -24,7 +24,7 @@ BATCH = 1000
 
 def _ready():
 	s = client.settings()
-	return s if (s.status == "Linked" and s.enabled and s.price_list and s.facility_id) else None
+	return s if (s.status == "Connected" and s.enabled and s.price_list and s.facility_id) else None
 
 
 def lines(price_list: str, item_codes: list[str] | None = None) -> list[dict]:
@@ -139,6 +139,13 @@ def stop_sharing() -> None:
 	s = client.settings()
 	if s.facility_id:
 		_push(s, [], full=True, all_codes=[])
+
+
+def forget() -> None:
+	"""Drop the sign-in and facility (the connection itself is RxPharmily's)."""
+	frappe.cache.delete_value(client.CACHE_KEY)
+	client.store_refresh_token(None)
+	client.set_values({"facility_id": None, "facility_name": None, "linked_on": None})
 
 
 def _queue(item_code: str) -> None:

@@ -20,4 +20,8 @@ doc_events = {
 }
 
 # the full list every night: catches anything a single push missed
-scheduler_events = {"daily_long": ["rx_pharmily.sync.full_sync"]}
+# while a connection request waits, check RxPharmily for the admin's decision
+scheduler_events = {
+	"daily_long": ["rx_pharmily.sync.full_sync"],
+	"cron": {"*/5 * * * *": ["rx_pharmily.api.check_request"]},
+}

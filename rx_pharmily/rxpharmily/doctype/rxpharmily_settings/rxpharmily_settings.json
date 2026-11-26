@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-11-26 13:00:00.000000",
- "modified": "2026-11-26 13:00:00.000000",
+ "modified": "2026-11-26 18:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -12,14 +12,11 @@
  "track_changes": 1,
  "field_order": [
   "status",
-  "facility_name",
+  "connection_email",
   "cb_link",
-  "connector_email",
+  "facility_name",
   "linked_on",
-  "sb_conn",
-  "supabase_url",
-  "cb_conn",
-  "anon_key",
+  "request_message",
   "refresh_token",
   "facility_id",
   "sb_prices",
@@ -35,15 +32,15 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Not linked\nLinked\nRe-link needed",
-   "default": "Not linked",
-   "read_only": 1,
-   "in_list_view": 1
+   "options": "Not connected\nCode sent\nWaiting for approval\nRejected\nConnected",
+   "default": "Not connected",
+   "read_only": 1
   },
   {
-   "fieldname": "facility_name",
+   "fieldname": "connection_email",
    "fieldtype": "Data",
-   "label": "Facility on RxPharmily",
+   "options": "Email",
+   "label": "Connection Email",
    "read_only": 1
   },
   {
@@ -51,42 +48,25 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "connector_email",
+   "fieldname": "facility_name",
    "fieldtype": "Data",
-   "label": "Connector Account",
-   "options": "Email",
-   "read_only": 1
+   "label": "Facility on RxPharmily",
+   "read_only": 1,
+   "depends_on": "facility_name"
   },
   {
    "fieldname": "linked_on",
    "fieldtype": "Datetime",
-   "label": "Linked On",
-   "read_only": 1
+   "label": "Connected On",
+   "read_only": 1,
+   "depends_on": "linked_on"
   },
   {
-   "fieldname": "sb_conn",
-   "fieldtype": "Section Break",
-   "label": "Connection",
-   "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.status!='Linked'"
-  },
-  {
-   "fieldname": "supabase_url",
-   "fieldtype": "Data",
-   "label": "RxPharmily URL",
-   "options": "URL",
-   "description": "e.g. https://xxxx.supabase.co"
-  },
-  {
-   "fieldname": "cb_conn",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "anon_key",
-   "fieldtype": "Data",
-   "label": "RxPharmily Public Key",
-   "description": "The project's public (anon) key. Never the service-role key.",
-   "length": 1000
+   "fieldname": "request_message",
+   "fieldtype": "Small Text",
+   "label": "Message",
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "refresh_token",
@@ -105,7 +85,8 @@
   {
    "fieldname": "sb_prices",
    "fieldtype": "Section Break",
-   "label": "Prices"
+   "label": "Prices",
+   "depends_on": "eval:doc.status=='Connected'"
   },
   {
    "fieldname": "enabled",

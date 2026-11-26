@@ -3,7 +3,7 @@
 Only the refresh token is stored (encrypted, RxPharmily Settings). Each call
 gets a short-lived access token from it; Supabase rotates the refresh token
 on every refresh, so the new one is saved straight away. A rejected refresh
-token means the link is gone: the settings show "Re-link RxPharmily".
+token means the connection is gone: the settings ask to connect again.
 """
 
 from __future__ import annotations
@@ -11,6 +11,8 @@ from __future__ import annotations
 import frappe
 import requests
 from frappe import _
+
+from rx_pharmily import config
 
 SETTINGS = "RxPharmily Settings"
 TIMEOUT = 30
@@ -25,10 +27,8 @@ def settings():
 	return frappe.get_cached_doc(SETTINGS)
 
 
-def _base(s) -> tuple[str, dict]:
-	if not (s.supabase_url and s.anon_key):
-		raise NotLinked(_("Set the RxPharmily URL and public key first."))
-	return s.supabase_url.rstrip("/"), {"apikey": s.anon_key, "Content-Type": "application/json"}
+def _base(s=None) -> tuple[str, dict]:
+	return config.url(), {"apikey": config.key(), "Content-Type": "application/json"}
 
 
 def _error(r: requests.Response) -> str:
@@ -45,17 +45,36 @@ def _error(r: requests.Response) -> str:
 	)
 
 
-def sign_in(email: str, password: str) -> dict:
-	"""Password sign-in, used once when linking. Returns the token response."""
-	url, headers = _base(settings())
+def send_code(email: str) -> None:
+	"""Email a one-time code (Supabase Auth). Creates the account if it's new,
+	with the Terms acceptance RxPharmily's sign-up requires. No password."""
+	url, headers = _base()
 	r = requests.post(
-		f"{url}/auth/v1/token?grant_type=password",
-		json={"email": email, "password": password},
+		f"{url}/auth/v1/otp",
+		json={
+			"email": email,
+			"create_user": True,
+			"data": {
+				"terms_accepted": True,
+				"terms_version": config.TERMS_VERSION,
+				"full_name": "ERP connector (pending)",
+			},
+		},
 		headers=headers,
 		timeout=TIMEOUT,
 	)
-	if r.status_code != 200:
-		frappe.throw(_("RxPharmily refused the sign-in: {0}").format(_error(r)))
+	if r.status_code >= 400:
+		frappe.throw(_("RxPharmily couldn't send the code: {0}").format(_error(r)))
+
+
+def verify_code(email: str, code: str) -> dict:
+	"""Exchange the emailed code for a session (access + refresh token)."""
+	url, headers = _base()
+	r = requests.post(
+		f"{url}/auth/v1/verify", json={"type": "email", "email": email, "token": code}, headers=headers, timeout=TIMEOUT
+	)
+	if r.status_code >= 400:
+		frappe.throw(_("That code didn't work: {0}").format(_error(r)))
 	return r.json()
 
 
@@ -92,7 +111,7 @@ def access_token() -> str:
 	refresh = s.get_password("refresh_token", raise_exception=False) if s.refresh_token else None
 	if not refresh:
 		raise NotLinked(_("RxPharmily isn't linked."))
-	url, headers = _base(s)
+	url, headers = _base()
 	r = requests.post(
 		f"{url}/auth/v1/token?grant_type=refresh_token",
 		json={"refresh_token": refresh},
@@ -101,10 +120,10 @@ def access_token() -> str:
 	)
 	if r.status_code in (400, 401, 403):
 		store_refresh_token(None)
-		set_values({"status": "Re-link needed"})
+		set_values({"status": "Not connected", "request_message": _("The connection was signed out. Connect again.")})
 		frappe.db.commit()
 		raise NotLinked(
-			_("RxPharmily no longer accepts this link ({0}). Re-link it in RxPharmily Settings.").format(_error(r))
+			_("RxPharmily signed this connection out ({0}). Connect again in RxPharmily Settings.").format(_error(r))
 		)
 	r.raise_for_status()
 	tokens = r.json()
@@ -114,8 +133,7 @@ def access_token() -> str:
 
 def rpc(name: str, args: dict | None = None, token: str | None = None):
 	"""Call a Postgres function exposed by RxPharmily (PostgREST /rest/v1/rpc)."""
-	s = settings()
-	url, headers = _base(s)
+	url, headers = _base()
 	headers["Authorization"] = f"Bearer {token or access_token()}"
 	r = requests.post(f"{url}/rest/v1/rpc/{name}", json=args or {}, headers=headers, timeout=TIMEOUT)
 	if r.status_code == 401 and not token:
