@@ -6,7 +6,14 @@ app_email = "alexanderapps6699@gmail.com"
 app_license = "Proprietary"
 required_apps = ["frappe", "erpnext"]
 
-# Item: "Share with RxPharmily"
+# "Get from RxPharmily" on the Quotation and Sales Order lists
+app_include_js = ["/assets/rx_pharmily/js/get_from_rxpharmily.js"]
+doctype_list_js = {
+	"Quotation": "public/js/quotation_list.js",
+	"Sales Order": "public/js/sales_order_list.js",
+}
+
+# Item: "Share with RxPharmily"; links back to RxRFQs on Customer / Quotation / Sales Order
 after_install = "rx_pharmily.install.after_install"
 after_migrate = "rx_pharmily.install.after_migrate"
 
