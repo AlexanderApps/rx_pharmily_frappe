@@ -3,7 +3,8 @@
 frappe.ui.form.on("RxPharmily Settings", {
 	refresh(frm) {
 		const api = "rx_pharmily.api.";
-		const st = frm.doc.status || "Not connected";
+		const known = ["Not connected", "Code sent", "Waiting for approval", "Rejected", "Connected"];
+		const st = known.includes(frm.doc.status) ? frm.doc.status : "Not connected";
 		const esc = frappe.utils.escape_html;
 		const msg = {
 			"Not connected": __("Not connected. Connect with your facility's email address."),
