@@ -285,6 +285,7 @@ def create(kind: str, rfq_id: str, lines: str | list) -> str:
 				"rate": flt(li.get("rate")),
 				"rx_pharmily_rfq_item_id": src["rfq_item_id"],
 				"rx_pharmily_product_id": src["product_id"],
+				"rx_pharmily_rfq_uom": src["rfq_uom"],
 			}
 		)
 	if not rows:
@@ -306,6 +307,7 @@ def create(kind: str, rfq_id: str, lines: str | list) -> str:
 				"party_name": customer,
 				"transaction_date": nowdate(),
 				"valid_till": getdate(rfq["submission_deadline"]) if rfq.get("submission_deadline") else None,
+				"rx_pharmily_delivery_date": getdate(rfq["delivery_date"]) if rfq.get("delivery_date") else None,
 				**common,
 			}
 		)

@@ -8,6 +8,7 @@ required_apps = ["frappe", "erpnext"]
 
 # "Get from RxPharmily" on the Quotation and Sales Order lists
 app_include_js = ["/assets/rx_pharmily/js/get_from_rxpharmily.js"]
+doctype_js = {"Quotation": "public/js/quotation.js"}
 doctype_list_js = {
 	"Quotation": "public/js/quotation_list.js",
 	"Sales Order": "public/js/sales_order_list.js",
