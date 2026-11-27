@@ -80,7 +80,7 @@ def payload(doc) -> dict:
 	return {
 		"currency": doc.currency,
 		"quote_valid_until": str(get_datetime(f"{doc.valid_till} 23:59:59")) if doc.valid_till else None,
-		"estimated_delivery_date": str(doc.rx_pharmily_delivery_date) if doc.rx_pharmily_delivery_date else None,
+		"estimated_delivery_date": str(doc.get("rx_pharmily_delivery_date")) if doc.get("rx_pharmily_delivery_date") else None,
 		"payment_terms": doc.payment_terms_template or "",
 		"vendor_comment": terms[:2000],
 		"via_user": frappe.session.user,
@@ -92,12 +92,14 @@ def payload(doc) -> dict:
 @frappe.whitelist(methods=["POST"])
 def send_quotation(name: str) -> dict:
 	doc = frappe.get_doc(DOCTYPE, name)
+	if not frappe.get_meta(DOCTYPE).has_field("rx_pharmily_delivery_date"):
+		frappe.throw(_("RxPharmily fields are missing: run bench migrate for this site."))
 	doc.check_permission("submit")
 	if doc.docstatus != 1:
 		frappe.throw(_("Submit the Quotation first."))
 	if not doc.rx_pharmily_rfq_id:
 		frappe.throw(_("This Quotation didn't come from an RxRFQ."))
-	if not doc.rx_pharmily_delivery_date:
+	if not doc.get("rx_pharmily_delivery_date"):
 		frappe.throw(_("Set the delivery date (RxPharmily) first."))
 	if client.settings().status != "Connected":
 		frappe.throw(_("Connect to RxPharmily first (RxPharmily Settings)."))

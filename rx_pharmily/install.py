@@ -70,7 +70,7 @@ def ensure_fields():
 					"label": "Delivery Date (RxPharmily)",
 					"insert_after": "rx_pharmily_rfq_id",
 					"depends_on": "rx_pharmily_rfq",
-					"allow_on_submit": 0,
+					"allow_on_submit": 1,
 					"description": "When you can deliver, sent with the quote",
 					"module": "RxPharmily",
 				},
