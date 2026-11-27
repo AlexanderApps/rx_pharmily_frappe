@@ -219,6 +219,7 @@ def preview(kind: str, rfq_id: str) -> dict:
 				"rfq_qty": li["quantity"],
 				"rfq_uom": li["uom"],
 				"item_code": code,
+				"item_name": frappe.db.get_value("Item", code, "item_name") if code else None,
 				"confidence": conf,
 				"qty": qty,
 				"uom": uom,

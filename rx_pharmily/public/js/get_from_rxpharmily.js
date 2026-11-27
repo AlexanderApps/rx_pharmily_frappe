@@ -48,9 +48,27 @@ rx_pharmily.get_from = function (kind) {
 						in_place_edit: true,
 						data: p.lines.map((l) => ({ ...l, match: l.confidence ? `${l.confidence}%` : "", requested: `${l.rfq_qty} ${l.rfq_uom}` })),
 						fields: [
-							{ fieldname: "product", fieldtype: "Data", label: __("Requested"), read_only: 1, in_list_view: 1, columns: 3 },
+							{ fieldname: "product", fieldtype: "Data", label: __("Requested"), read_only: 1, in_list_view: 1, columns: 2 },
 							{ fieldname: "requested", fieldtype: "Data", label: __("Qty"), read_only: 1, in_list_view: 1, columns: 1 },
-							{ fieldname: "item_code", fieldtype: "Link", options: "Item", label: __("Your Item"), in_list_view: 1, columns: 2 },
+							{
+								fieldname: "item_code",
+								fieldtype: "Link",
+								options: "Item",
+								label: __("Your Item"),
+								in_list_view: 1,
+								columns: 3,
+								// shown as "CODE: Item Name", like Material Request
+								onchange() {
+									const row = this.doc;
+									const done = (name) => {
+										row.item_name = name || "";
+										d.fields_dict.lines.grid.refresh();
+									};
+									if (!row.item_code) return done("");
+									frappe.db.get_value("Item", row.item_code, "item_name").then((r) => done(r.message && r.message.item_name));
+								},
+							},
+							{ fieldname: "item_name", fieldtype: "Data", hidden: 1 },
 							{ fieldname: "match", fieldtype: "Data", label: __("Match"), read_only: 1, in_list_view: 1, columns: 1 },
 							{ fieldname: "qty", fieldtype: "Float", label: __("Qty"), in_list_view: 1, columns: 1 },
 							{ fieldname: "uom", fieldtype: "Link", options: "UOM", label: __("UOM"), in_list_view: 1, columns: 1 },
