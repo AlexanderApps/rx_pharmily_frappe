@@ -2,10 +2,28 @@
 
 Connects a pharmacy's ERPNext to RxPharmily (Supabase).
 
-- **Link:** RxPharmily Settings › Link signs in once as the facility's dedicated
-  connector account. Only the refresh token is kept (encrypted); never the password.
-- **Price sync:** the chosen selling price list is pushed with the pharmacy's own
-  item codes, a few seconds after a price changes, and in full every night.
-  Untick "Share with RxPharmily" on an Item to keep it out.
+- **Connect:** RxPharmily Settings → Connect. The facility's email gets a code, then a
+  RxPharmily admin approves the request. Only a refresh token is kept (encrypted); there
+  is no password.
+- **RxRFQs:** **Get from RxPharmily** on the Quotation list copies an open RxRFQ into a
+  draft Quotation, with your items suggested for each line. **Send to RxPharmily** on the
+  submitted Quotation sends it back as your quote, in the RFQ's units.
+- **Awards:** **Get from RxPharmily** on the Sales Order list turns an award you won into
+  a draft Sales Order.
+- **Price sync:** the chosen selling price list is pushed with the pharmacy's own item
+  codes, a few seconds after a price changes, and in full every night. Untick
+  "Share with RxPharmily" on an Item to keep it out.
 
 RxPharmily works without this app; ERPNext keeps working if RxPharmily is down.
+
+## Documentation
+
+- [User guide](docs/user-guide.md): answering RxRFQs, awards, price sharing.
+- [Admin guide](docs/admin-guide.md): install, connecting, settings, scheduled jobs,
+  Supabase side, troubleshooting.
+
+## Tests
+
+```bash
+bench --site <test-site> run-tests --app rx_pharmily
+```
