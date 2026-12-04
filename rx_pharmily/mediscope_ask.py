@@ -356,3 +356,49 @@ def badge(user: str | None = None) -> dict | None:
 		return None
 	n = frappe.db.count(ASK, {"status": ("in", OPEN), "response_count": (">", 0)})
 	return {"count": n, "tone": "green", "title": _("{0} request(s) with answers").format(n)} if n else None
+
+
+# ---- Rx Home dashboard (rx_setup's rx_home_widgets hook) ---------------------------------
+WIDGETS = [
+	{
+		"key": "mediscope",
+		"order": 10,
+		"label": "MediScope",
+		"section": "Network",
+		"kind": "number",
+		"period": False,
+		"method": "rx_pharmily.mediscope_ask.widget",
+		"scopes": ("all",),
+		"roles": {"all": ["Stock User", "Stock Manager", "Sales User", "Purchase User", "Purchase Manager", "System Manager"]},
+		"check": "rx_pharmily.mediscope_ask.show_widget",
+		"open": {"kind": "route", "target": "mediscope"},
+	},
+]
+
+
+def show_widget() -> bool:
+	from rx_pharmily import mediscope
+
+	s = client.settings()
+	return s.status == "Connected" and bool(cint(s.get("mediscope_enabled"))) and (mediscope.can_respond() or can_ask())
+
+
+def widget(ctx) -> dict:
+	"""Requests from other facilities you can fill (as of the last hourly look), and your own
+	open requests with answers waiting."""
+	from rx_pharmily import mediscope
+
+	fill = cint(frappe.cache.get_value(mediscope.BADGE_KEY)) if mediscope.can_respond() else 0
+	asks = frappe.get_all(ASK, {"status": ("in", OPEN)}, ["response_count"]) if frappe.db.table_exists(ASK) else []
+	answered = sum(1 for a in asks if a.response_count)
+	return {
+		"value": fill,
+		"format": "int",
+		"unit": "you can fill",
+		"sub": [f"{len(asks)} of yours open, {answered} with answers"],
+		"tone": "orange" if answered else None,
+	}
+
+
+def widgets() -> list[dict]:
+	return WIDGETS

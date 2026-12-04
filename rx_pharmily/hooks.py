@@ -70,3 +70,6 @@ rx_home_tiles = [
 		"badge": "rx_pharmily.mediscope_ask.badge",
 	},
 ]
+
+# Rx Home dashboard cards (rx_setup.home.dashboard): what they show and who sees which scope
+rx_home_widgets = ["rx_pharmily.mediscope_ask.widgets"]
