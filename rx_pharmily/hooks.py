@@ -7,8 +7,13 @@ app_license = "Proprietary"
 required_apps = ["frappe", "erpnext"]
 
 # "Get from RxPharmily" on the Quotation and Sales Order lists
-app_include_js = ["/assets/rx_pharmily/js/get_from_rxpharmily.js"]
-doctype_js = {"Quotation": "public/js/quotation.js"}
+app_include_js = ["/assets/rx_pharmily/js/get_from_rxpharmily.js", "/assets/rx_pharmily/js/mediscope_ask.js"]
+doctype_js = {
+	"Quotation": "public/js/quotation.js",
+	# Ask on MediScope (rx_stock's Pings and Customer Requests)
+	"Rx Ping": "public/js/rx_ping.js",
+	"Rx Customer Request": "public/js/rx_customer_request.js",
+}
 doctype_list_js = {
 	"Quotation": "public/js/quotation_list.js",
 	"Sales Order": "public/js/sales_order_list.js",
@@ -16,6 +21,7 @@ doctype_list_js = {
 
 # Item: "Share with RxPharmily"; links back to RxRFQs on Customer / Quotation / Sales Order
 after_install = "rx_pharmily.install.after_install"
+boot_session = "rx_pharmily.mediscope_ask.boot_session"
 after_migrate = "rx_pharmily.install.after_migrate"
 
 # a price change is pushed a few seconds later, in the background
@@ -31,11 +37,11 @@ doc_events = {
 # while a connection request waits, check RxPharmily for the admin's decision
 scheduler_events = {
 	"daily_long": ["rx_pharmily.sync.full_sync"],
-	"hourly": ["rx_pharmily.mediscope.refresh_badge"],
+	"hourly": ["rx_pharmily.mediscope.refresh_badge", "rx_pharmily.mediscope_ask.poll"],
 	"cron": {"*/5 * * * *": ["rx_pharmily.api.check_request"]},
 }
 
-# Rx Home (rx_setup): answer MediScope requests, with a count of those you can fill
+# Rx Home (rx_setup): MediScope requests you can fill, and answers to the ones you asked
 rx_home_tiles = [
 	{
 		"key": "mediscope",
@@ -47,5 +53,16 @@ rx_home_tiles = [
 		"target": "mediscope",
 		"check": "rx_pharmily.mediscope.show_tile",
 		"badge": "rx_pharmily.mediscope.badge",
+	},
+	{
+		"key": "mediscope_asks",
+		"order": 127,
+		"label": "Asked on MediScope",
+		"section": "Sell",
+		"icon": "message-circle-question",
+		"kind": "list",
+		"target": "RxPharmily MediScope Request",
+		"check": "rx_pharmily.mediscope_ask.show_tile",
+		"badge": "rx_pharmily.mediscope_ask.badge",
 	},
 ]

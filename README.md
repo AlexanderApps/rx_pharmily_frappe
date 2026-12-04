@@ -12,7 +12,8 @@ Connects a pharmacy's ERPNext to RxPharmily (Supabase).
   a draft Sales Order.
 - **MediScope:** the MediScope page lists other facilities' "does anyone have this?"
   requests with your matching item, stock by branch and price; **Respond** sends
-  availability, where and cost (never quantities).
+  availability, where and cost (never quantities). **Ask on MediScope** on a Ping or a
+  Customer Request asks the other facilities; their answers come back every hour.
 - **Price sync:** the chosen selling price list is pushed with the pharmacy's own item
   codes, a few seconds after a price changes, and in full every night. Untick
   "Share with RxPharmily" on an Item to keep it out.

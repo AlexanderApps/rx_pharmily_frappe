@@ -6,7 +6,8 @@ marketplace. With it you can:
 - send your quote back;
 - turn awards you win into draft Sales Orders;
 - share your selling prices, so RxPharmily can help you quote;
-- answer **MediScope** requests ("does anyone have this?") from other facilities.
+- answer **MediScope** requests ("does anyone have this?") from other facilities;
+- ask on MediScope yourself, from a Ping or a Customer Request.
 
 Connecting is done once by a System Manager: see the [admin guide](admin-guide.md).
 
@@ -84,7 +85,37 @@ answered. **⋯ → Sent Responses** lists everything you've sent.
 Who can answer is set in RxPharmily Settings → MediScope (Stock User and Stock Manager
 unless changed).
 
-## 5. Good to know
+## 5. Ask on MediScope
+
+When a customer wants something you don't have, ask the other facilities.
+
+On an **Rx Ping** (while Open) or a **Customer Request** (with lines still waiting):
+**MediScope → Ask on MediScope**. Also from the MediScope page and the *Asked on MediScope*
+list.
+
+| Field | |
+|---|---|
+| **Line** | Customer Request only: which product |
+| **Looking For** | Name, strength and form, as another pharmacy would search for it |
+| **Note** | Quantity, pack, how soon (filled in with the quantity). Every facility you ask sees it. |
+| **Answers By** | When it closes (3 days unless changed) |
+| **Ask** | Every facility, or only facilities in your region |
+
+The request is published on RxPharmily straight away and kept in ERPNext as an
+**RxPharmily MediScope Request** (Rx Home → *Asked on MediScope*; the number on the tile is
+how many open requests have answers).
+
+**Answers** are fetched every hour (or press **Refresh**). Each shows the facility, Full or
+Partial, where, cost, their note, phone and region. A new answer notifies whoever asked
+and is noted on the Ping or Customer Request, whose **MediScope** menu then links to it.
+
+When you're done: **Fulfilled** (pick the answer you went with), or **More → Close** /
+**Cancel Request**. RxPharmily is updated too, and facilities can't answer any more.
+
+Who can ask is set in RxPharmily Settings → MediScope (sales, stock and purchase staff
+unless changed, including the Dispenser).
+
+## 6. Good to know
 
 - Getting an RFQ or award never changes anything on RxPharmily. Only **Send to
   RxPharmily** does.

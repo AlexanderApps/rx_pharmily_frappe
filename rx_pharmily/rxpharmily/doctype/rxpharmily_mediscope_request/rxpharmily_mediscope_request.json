@@ -1,0 +1,257 @@
+{
+ "actions": [],
+ "autoname": "MSQ-.#####",
+ "creation": "2026-12-04 19:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-04 19:20:00.000000",
+ "modified_by": "Administrator",
+ "module": "RxPharmily",
+ "name": "RxPharmily MediScope Request",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "description": "A MediScope request this facility made from ERPNext, with the answers other facilities sent.",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "delete": 1
+  },
+  {
+   "role": "Stock Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Stock User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Purchase Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Purchase User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "product",
+ "track_changes": 1,
+ "show_title_field_in_link": 1,
+ "fields": [
+  {
+   "fieldname": "product",
+   "fieldtype": "Data",
+   "label": "Looking For",
+   "read_only": 1,
+   "in_list_view": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "options": "Item",
+   "label": "Item",
+   "read_only": 1
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "MediScope Code",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "options": "Published\nFulfilled\nClosed\nCancelled\nExpired\nRemoved",
+   "label": "Status",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "default": "Published"
+  },
+  {
+   "fieldname": "response_count",
+   "fieldtype": "Int",
+   "label": "Responses",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "deadline",
+   "fieldtype": "Datetime",
+   "label": "Closes",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "visibility",
+   "fieldtype": "Select",
+   "options": "All\nRegion",
+   "label": "Asked",
+   "read_only": 1,
+   "description": "All: every facility. Region: facilities in your region."
+  },
+  {
+   "fieldname": "asked_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Asked By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Data",
+   "label": "For Branch",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_c",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Note to Facilities",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_r",
+   "fieldtype": "Section Break",
+   "label": "Answers"
+  },
+  {
+   "fieldname": "chosen_facility",
+   "fieldtype": "Data",
+   "label": "Fulfilled By",
+   "read_only": 1,
+   "depends_on": "chosen_facility"
+  },
+  {
+   "fieldname": "responses",
+   "fieldtype": "Table",
+   "options": "RxPharmily MediScope Offer",
+   "label": "Responses",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "sb_s",
+   "fieldtype": "Section Break",
+   "label": "Source",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "options": "DocType",
+   "label": "From",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Dynamic Link",
+   "options": "source_doctype",
+   "label": "From Document",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_checked",
+   "fieldtype": "Datetime",
+   "label": "Last Checked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_id",
+   "fieldtype": "Data",
+   "label": "RxPharmily Request",
+   "read_only": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "chosen_response",
+   "fieldtype": "Data",
+   "label": "Chosen Response",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "responses_html",
+   "fieldtype": "HTML",
+   "label": "Answers"
+  }
+ ],
+ "field_order": [
+  "product",
+  "item",
+  "code",
+  "cb1",
+  "status",
+  "response_count",
+  "deadline",
+  "cb2",
+  "visibility",
+  "asked_by",
+  "branch",
+  "sb_c",
+  "comment",
+  "sb_r",
+  "chosen_facility",
+  "responses_html",
+  "responses",
+  "sb_s",
+  "source_doctype",
+  "source_name",
+  "cb3",
+  "last_checked",
+  "request_id",
+  "chosen_response"
+ ]
+}

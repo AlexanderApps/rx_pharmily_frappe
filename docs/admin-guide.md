@@ -69,12 +69,18 @@ nightly sync.
 
 | Setting | Meaning |
 |---|---|
-| **Answer MediScope Requests** | Show other facilities' MediScope requests (MediScope page, Rx Home tile) |
-| **Who Can Answer** | Roles that may see and answer them. Empty: Stock User and Stock Manager. System Managers always can. |
+| **MediScope** | Answer other facilities' requests (MediScope page, Rx Home) and ask your own (Pings, Customer Requests) |
+| **Who Can Answer** | Roles that may see and answer requests. Empty: Stock User and Stock Manager. System Managers always can. |
+| **Who Can Ask** | Roles that may ask. Empty: Sales User, Stock User, Stock Manager, Purchase User, Purchase Manager, and rx_setup role variants of them (e.g. the Dispenser's Sales Dispenser). |
 
-Requests are read live from RxPharmily, never stored. What's sent (availability, where,
-cost, comment) is kept as an **RxPharmily MediScope Response**. Stock quantities are
-never sent.
+Other facilities' requests are read live from RxPharmily, never stored. What's sent
+(availability, where, cost, comment) is kept as an **RxPharmily MediScope Response**.
+Stock quantities are never sent.
+
+Your own requests are kept as **RxPharmily MediScope Request**, with the answers. Asking
+publishes the request on RxPharmily (as a draft, then published, so the app's
+notifications go out as for any request). Answers notify whoever asked (Notification
+Log) and are noted on the Ping or Customer Request.
 
 ## Scheduled jobs
 
@@ -83,7 +89,7 @@ never sent.
 | Every 5 minutes | While waiting or connected: check the connection status |
 | Nightly (long queue) | Full price sync |
 | A few seconds after a price or item change | Push that item |
-| Hourly | MediScope: count the requests you can fill (Rx Home badge) |
+| Hourly | MediScope: count the requests you can fill (Rx Home badge); fetch answers to your own |
 
 Pushes never run during a document save, so ERPNext never waits on RxPharmily.
 
@@ -104,7 +110,7 @@ Use only a **publishable** key here, never a service-role key.
 ## RxPharmily side (Supabase)
 
 The ERP functions this app calls live in RxPharmily's Supabase project. They come from
-the RxPharmily repo's `supabase/migrations` (e.g. `erp_submit_response`, `erp_open_mediscope`, `erp_submit_mediscope_response`). After changing
+the RxPharmily repo's `supabase/migrations` (e.g. `erp_submit_response`, `erp_open_mediscope`, `erp_submit_mediscope_response`, `erp_create_mediscope`, `erp_my_mediscope`, `erp_mediscope_action`). After changing
 them, run from the RxPharmily repo:
 
 ```bash

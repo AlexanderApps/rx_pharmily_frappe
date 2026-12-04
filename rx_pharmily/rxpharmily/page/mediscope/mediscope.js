@@ -18,6 +18,8 @@ class RxMediScope {
 		this.rows = [];
 		this.page.set_secondary_action(__("Refresh"), () => this.load(), "refresh");
 		this.page.add_menu_item(__("Sent Responses"), () => frappe.set_route("List", "RxPharmily MediScope Response"));
+		this.page.add_menu_item(__("Asked by Us"), () => frappe.set_route("List", "RxPharmily MediScope Request"));
+		this.page.add_inner_button(__("Ask on MediScope"), () => rx_pharmily.ask_mediscope());
 		this.$root = $(`<div class="rxms">
 			<div class="rxms-bar">
 				<input class="form-control rxms-search" type="search" placeholder="${__("Search product or facility")}">

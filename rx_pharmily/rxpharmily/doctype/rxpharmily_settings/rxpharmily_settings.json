@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-11-26 13:00:00.000000",
- "modified": "2026-12-04 18:30:00.000000",
+ "modified": "2026-12-04 19:10:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -29,7 +29,8 @@
   "sb_mediscope",
   "mediscope_enabled",
   "cb_mediscope",
-  "mediscope_roles"
+  "mediscope_roles",
+  "mediscope_ask_roles"
  ],
  "fields": [
   {
@@ -138,9 +139,9 @@
   {
    "fieldname": "mediscope_enabled",
    "fieldtype": "Check",
-   "label": "Answer MediScope Requests",
+   "label": "MediScope",
    "default": "1",
-   "description": "Show other facilities' MediScope requests (MediScope page and Rx Home), with your stock and price for each. You choose what to send."
+   "description": "Answer other facilities' MediScope requests (MediScope page, Rx Home) and ask your own from Pings and Customer Requests."
   },
   {
    "fieldname": "cb_mediscope",
@@ -152,6 +153,14 @@
    "options": "Has Role",
    "label": "Who Can Answer",
    "description": "Empty: Stock User and Stock Manager. System Managers always can.",
+   "depends_on": "mediscope_enabled"
+  },
+  {
+   "fieldname": "mediscope_ask_roles",
+   "fieldtype": "Table",
+   "options": "Has Role",
+   "label": "Who Can Ask",
+   "description": "Empty: Sales User, Stock User, Stock Manager, Purchase User and Purchase Manager (and their rx_setup variants, e.g. the Dispenser's). System Managers always can.",
    "depends_on": "mediscope_enabled"
   }
  ],

@@ -1,0 +1,131 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 19:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-04 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "RxPharmily",
+ "name": "RxPharmily MediScope Offer",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "fields": [
+  {
+   "fieldname": "facility",
+   "fieldtype": "Data",
+   "label": "Facility",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "availability",
+   "fieldtype": "Select",
+   "options": "Full\nPartial",
+   "label": "Availability",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "facility_where_available",
+   "fieldtype": "Data",
+   "label": "Where",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "cost",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "label": "Cost",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "chosen",
+   "fieldtype": "Check",
+   "label": "Chosen",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "options": "Phone",
+   "label": "Phone",
+   "read_only": 1
+  },
+  {
+   "fieldname": "region",
+   "fieldtype": "Data",
+   "label": "Region",
+   "read_only": 1
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Address",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "label": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Datetime",
+   "label": "Received On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb1",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment",
+   "read_only": 1
+  },
+  {
+   "fieldname": "response_id",
+   "fieldtype": "Data",
+   "label": "RxPharmily Response",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "field_order": [
+  "facility",
+  "availability",
+  "facility_where_available",
+  "cost",
+  "chosen",
+  "cb1",
+  "phone",
+  "region",
+  "address",
+  "currency",
+  "received_on",
+  "sb1",
+  "comment",
+  "response_id"
+ ]
+}
