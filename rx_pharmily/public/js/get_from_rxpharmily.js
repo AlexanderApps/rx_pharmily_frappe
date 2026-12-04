@@ -3,9 +3,10 @@
 // the suggested item for every line, then create the draft.
 frappe.provide("rx_pharmily");
 
-rx_pharmily.get_from = function (kind) {
+rx_pharmily.get_from = function (kind, rfq_id) {
 	const api = "rx_pharmily.rfqs.";
 	const esc = frappe.utils.escape_html;
+	if (rfq_id) return review(kind, rfq_id); // straight to one RFQ (e.g. "Quote" on the POS)
 	frappe.call({ method: api + "list_rfqs", args: { kind }, freeze: true, freeze_message: __("Loading from RxPharmily…") }).then(({ message: rows }) => {
 		if (!rows.length) {
 			return frappe.msgprint(kind === "open" ? __("No open RxRFQs for your facility right now.") : __("No awards in the last 180 days."));

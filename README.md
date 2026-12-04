@@ -14,6 +14,9 @@ Connects a pharmacy's ERPNext to RxPharmily (Supabase).
   requests with your matching item, stock by branch and price; **Respond** sends
   availability, where and cost (never quantities). **Ask on MediScope** on a Ping or a
   Customer Request asks the other facilities; their answers come back every hour.
+- **On the POS:** an RxPharmily button in the POS Next sidebar (Alt+M): MediScope requests
+  to answer, your own requests and answers, open RxRFQs. Rx Setup Settings → POS Screen
+  → *RxPharmily on the POS* switches it.
 - **Price sync:** the chosen selling price list is pushed with the pharmacy's own item
   codes, a few seconds after a price changes, and in full every night. Untick
   "Share with RxPharmily" on an Item to keep it out.

@@ -41,6 +41,10 @@ scheduler_events = {
 	"cron": {"*/5 * * * *": ["rx_pharmily.api.check_request"]},
 }
 
+# RxPharmily on the POS Next screen: sidebar button + panel (rx_setup loads it unless
+# Rx Setup Settings → POS Screen → RxPharmily on the POS is off)
+rx_pos_include_js = ["/assets/rx_pharmily/js/rxpharmily_pos.js"]
+
 # Rx Home (rx_setup): MediScope requests you can fill, and answers to the ones you asked
 rx_home_tiles = [
 	{

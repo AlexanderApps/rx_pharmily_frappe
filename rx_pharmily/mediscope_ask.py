@@ -119,9 +119,17 @@ def ask(
 	source_doctype: str | None = None,
 	source_name: str | None = None,
 	branch: str | None = None,
+	pos_profile: str | None = None,
 ) -> str:
 	"""Publish the request on RxPharmily, then keep it here. Returns its name."""
 	_check()
+	if pos_profile and not branch:  # asked from the POS: the till's branch
+		try:
+			from rx_stock.pings import branch_of_till
+
+			branch = branch_of_till(pos_profile)
+		except ImportError:
+			pass
 	product = (product or "").strip()
 	if not product:
 		frappe.throw(_("Say what you're looking for."))
@@ -264,6 +272,31 @@ def sync(names: list[str] | None = None) -> int:
 		if row["id"] in docs:
 			n += len(apply(docs[row["id"]], row))
 	return n
+
+
+@frappe.whitelist()
+def mine(limit: int = 40) -> list[dict]:
+	"""Your requests, open ones first, each with its answers (the POS panel)."""
+	_check()
+	rows = frappe.get_all(
+		ASK,
+		fields=["name", "product", "code", "status", "deadline", "response_count", "comment", "branch", "asked_by", "creation", "chosen_response"],
+		order_by="creation desc",
+		limit=cint(limit) or 40,
+	)
+	rows.sort(key=lambda x: x.status not in OPEN)  # open ones first, newest first within
+	answers = {}
+	for r in frappe.get_all(
+		"RxPharmily MediScope Offer",
+		{"parenttype": ASK, "parent": ("in", [x.name for x in rows] or [""])},
+		["parent", "response_id", "facility", "region", "phone", "address", "availability", "facility_where_available", "cost", "currency", "comment", "received_on", "chosen"],
+		order_by="idx asc",
+	):
+		answers.setdefault(r.parent, []).append(r)
+	for x in rows:
+		x["answers"] = answers.get(x.name, [])
+		x["asked_by_name"] = get_fullname(x.asked_by) if x.asked_by else None
+	return rows
 
 
 @frappe.whitelist()

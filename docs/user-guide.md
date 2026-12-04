@@ -115,7 +115,23 @@ When you're done: **Fulfilled** (pick the answer you went with), or **More → C
 Who can ask is set in RxPharmily Settings → MediScope (sales, stock and purchase staff
 unless changed, including the Dispenser).
 
-## 6. Good to know
+## 6. On the POS
+
+The **RxPharmily** button in the POS sidebar (under Invoice Management; on small screens,
+in the header), or **Alt+M**, opens the same things without leaving the till:
+
+| Tab | |
+|---|---|
+| **Requests** | Other facilities' MediScope requests with your match, stock by branch and price. **Respond** / **Update** as on the desk. |
+| **Asked by Us** | Your MediScope requests and their answers (phone, where, cost). **Ask on MediScope**, **Went with this** (fulfilled), **Close**, **Cancel**, **Refresh**. Asking from the POS records the till's branch. |
+| **RxRFQs** | Open RxRFQs. **Quote** opens the desk on a new tab with the RFQ's review (your item for each line). |
+
+The number on the button: requests you can fill plus your requests with answers. Each
+person sees only the tabs their roles allow (RxPharmily Settings → MediScope; RxRFQs need
+Quotation create). Switched on and off in Rx Setup Settings → POS Screen → *RxPharmily on
+the POS*.
+
+## 7. Good to know
 
 - Getting an RFQ or award never changes anything on RxPharmily. Only **Send to
   RxPharmily** does.
