@@ -65,6 +65,17 @@ What is sent, for each enabled sales item on the list:
 No stock levels are sent. Codes no longer on sale are switched off on RxPharmily at the
 nightly sync.
 
+## MediScope
+
+| Setting | Meaning |
+|---|---|
+| **Answer MediScope Requests** | Show other facilities' MediScope requests (MediScope page, Rx Home tile) |
+| **Who Can Answer** | Roles that may see and answer them. Empty: Stock User and Stock Manager. System Managers always can. |
+
+Requests are read live from RxPharmily, never stored. What's sent (availability, where,
+cost, comment) is kept as an **RxPharmily MediScope Response**. Stock quantities are
+never sent.
+
 ## Scheduled jobs
 
 | When | Job |
@@ -72,6 +83,7 @@ nightly sync.
 | Every 5 minutes | While waiting or connected: check the connection status |
 | Nightly (long queue) | Full price sync |
 | A few seconds after a price or item change | Push that item |
+| Hourly | MediScope: count the requests you can fill (Rx Home badge) |
 
 Pushes never run during a document save, so ERPNext never waits on RxPharmily.
 
@@ -92,7 +104,7 @@ Use only a **publishable** key here, never a service-role key.
 ## RxPharmily side (Supabase)
 
 The ERP functions this app calls live in RxPharmily's Supabase project. They come from
-the RxPharmily repo's `supabase/migrations` (e.g. `erp_submit_response`). After changing
+the RxPharmily repo's `supabase/migrations` (e.g. `erp_submit_response`, `erp_open_mediscope`, `erp_submit_mediscope_response`). After changing
 them, run from the RxPharmily repo:
 
 ```bash

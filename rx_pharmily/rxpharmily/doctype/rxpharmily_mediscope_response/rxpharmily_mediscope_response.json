@@ -1,0 +1,192 @@
+{
+ "actions": [],
+ "autoname": "MSR-.#####",
+ "creation": "2026-12-04 18:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "product",
+  "requester",
+  "deadline",
+  "cb1",
+  "item_code",
+  "sent_by",
+  "sent_on",
+  "sb_resp",
+  "availability",
+  "facility_where_available",
+  "cb2",
+  "cost",
+  "currency",
+  "sb_c",
+  "comment",
+  "request_id",
+  "response_id",
+  "product_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Request",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "product",
+   "fieldtype": "Data",
+   "label": "Product",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "requester",
+   "fieldtype": "Data",
+   "label": "Requested By",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "deadline",
+   "fieldtype": "Datetime",
+   "label": "Deadline",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "options": "Item",
+   "label": "Your Item",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sent_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Sent By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent On",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sb_resp",
+   "fieldtype": "Section Break",
+   "label": "Response"
+  },
+  {
+   "fieldname": "availability",
+   "fieldtype": "Select",
+   "options": "Full\nPartial",
+   "label": "Availability",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "facility_where_available",
+   "fieldtype": "Data",
+   "label": "Where",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cost",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "label": "Cost",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "label": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_c",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment",
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_id",
+   "fieldtype": "Data",
+   "label": "RxPharmily Request",
+   "read_only": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "response_id",
+   "fieldtype": "Data",
+   "label": "RxPharmily Response",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "product_key",
+   "fieldtype": "Data",
+   "label": "Product Key",
+   "read_only": 1,
+   "hidden": 1,
+   "search_index": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-04 18:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "RxPharmily",
+ "name": "RxPharmily MediScope Response",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "delete": 1
+  },
+  {
+   "role": "Stock Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Stock User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "product",
+ "track_changes": 1,
+ "description": "What this facility sent to MediScope requests from ERPNext."
+}

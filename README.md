@@ -10,6 +10,9 @@ Connects a pharmacy's ERPNext to RxPharmily (Supabase).
   submitted Quotation sends it back as your quote, in the RFQ's units.
 - **Awards:** **Get from RxPharmily** on the Sales Order list turns an award you won into
   a draft Sales Order.
+- **MediScope:** the MediScope page lists other facilities' "does anyone have this?"
+  requests with your matching item, stock by branch and price; **Respond** sends
+  availability, where and cost (never quantities).
 - **Price sync:** the chosen selling price list is pushed with the pharmacy's own item
   codes, a few seconds after a price changes, and in full every night. Untick
   "Share with RxPharmily" on an Item to keep it out.

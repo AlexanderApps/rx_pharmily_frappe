@@ -5,7 +5,8 @@ marketplace. With it you can:
 - receive buyers' **RxRFQs** (requests for quotation) as draft Quotations;
 - send your quote back;
 - turn awards you win into draft Sales Orders;
-- share your selling prices, so RxPharmily can help you quote.
+- share your selling prices, so RxPharmily can help you quote;
+- answer **MediScope** requests ("does anyone have this?") from other facilities.
 
 Connecting is done once by a System Manager: see the [admin guide](admin-guide.md).
 
@@ -58,7 +59,32 @@ Only your facility sees it there. It helps RxPharmily suggest your items when yo
 - Generic name and ATC code go with each item when they are filled in, for better
   matching.
 
-## 4. Good to know
+## 4. Answer MediScope requests
+
+Rx Home → **MediScope requests** (or search *MediScope*). The tile's number is how many
+open requests you have stock for and haven't answered (checked every hour).
+
+Each request shows what's wanted, who's asking, their note and photo, and when it closes.
+Under it is **your match**:
+- **Your item**, suggested from the product name (with how sure the match is), or the
+  item you answered with the last time this product was asked for;
+- **In stock / Out of stock / Not stocked**, and how much each branch has;
+- **Your price** per unit, from the price list you share.
+
+**Respond** opens the answer, filled in from that: availability (Full or Partial), where
+(your branches that have it), cost and a comment. Change anything, then **Send Response**.
+Answering again (**Update**) replaces your earlier answer; the requester sees one answer.
+
+Only what's in the dialog is sent. **Quantities never leave ERPNext**, and neither does the
+item you picked (it's kept so the next request for the same product suggests it).
+
+Use **I have it** to see only requests you can fill, **Answered** for the ones you've
+answered. **⋯ → Sent Responses** lists everything you've sent.
+
+Who can answer is set in RxPharmily Settings → MediScope (Stock User and Stock Manager
+unless changed).
+
+## 5. Good to know
 
 - Getting an RFQ or award never changes anything on RxPharmily. Only **Send to
   RxPharmily** does.

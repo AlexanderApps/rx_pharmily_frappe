@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-11-26 13:00:00.000000",
- "modified": "2026-11-26 18:00:00.000000",
+ "modified": "2026-12-04 18:30:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -25,7 +25,11 @@
   "cb_prices",
   "last_sync",
   "last_result",
-  "last_error"
+  "last_error",
+  "sb_mediscope",
+  "mediscope_enabled",
+  "cb_mediscope",
+  "mediscope_roles"
  ],
  "fields": [
   {
@@ -124,6 +128,31 @@
    "label": "Last Error",
    "read_only": 1,
    "depends_on": "last_error"
+  },
+  {
+   "fieldname": "sb_mediscope",
+   "fieldtype": "Section Break",
+   "label": "MediScope",
+   "depends_on": "eval:doc.status=='Connected'"
+  },
+  {
+   "fieldname": "mediscope_enabled",
+   "fieldtype": "Check",
+   "label": "Answer MediScope Requests",
+   "default": "1",
+   "description": "Show other facilities' MediScope requests (MediScope page and Rx Home), with your stock and price for each. You choose what to send."
+  },
+  {
+   "fieldname": "cb_mediscope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mediscope_roles",
+   "fieldtype": "Table",
+   "options": "Has Role",
+   "label": "Who Can Answer",
+   "description": "Empty: Stock User and Stock Manager. System Managers always can.",
+   "depends_on": "mediscope_enabled"
   }
  ],
  "permissions": [

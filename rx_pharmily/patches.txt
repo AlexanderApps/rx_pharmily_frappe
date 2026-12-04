@@ -2,3 +2,4 @@
 
 [post_model_sync]
 rx_pharmily.patches.v0_2.connection_status
+rx_pharmily.patches.v0_5.mediscope_on

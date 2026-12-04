@@ -1,7 +1,7 @@
 app_name = "rx_pharmily"
 app_title = "RxPharmily"
 app_publisher = "Alexander Appiah"
-app_description = "Connect ERPNext to RxPharmily: share prices, answer RxRFQs"
+app_description = "Connect ERPNext to RxPharmily: share prices, answer RxRFQs and MediScope requests"
 app_email = "alexanderapps6699@gmail.com"
 app_license = "Proprietary"
 required_apps = ["frappe", "erpnext"]
@@ -31,5 +31,21 @@ doc_events = {
 # while a connection request waits, check RxPharmily for the admin's decision
 scheduler_events = {
 	"daily_long": ["rx_pharmily.sync.full_sync"],
+	"hourly": ["rx_pharmily.mediscope.refresh_badge"],
 	"cron": {"*/5 * * * *": ["rx_pharmily.api.check_request"]},
 }
+
+# Rx Home (rx_setup): answer MediScope requests, with a count of those you can fill
+rx_home_tiles = [
+	{
+		"key": "mediscope",
+		"order": 126,
+		"label": "MediScope requests",
+		"section": "Sell",
+		"icon": "radar",
+		"kind": "route",
+		"target": "mediscope",
+		"check": "rx_pharmily.mediscope.show_tile",
+		"badge": "rx_pharmily.mediscope.badge",
+	},
+]
