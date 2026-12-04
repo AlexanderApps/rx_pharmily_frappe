@@ -137,15 +137,30 @@
 		document.body.appendChild(modal);
 		modal.addEventListener("keydown", (e) => {
 			e.stopPropagation(); // keep POS Next's and rx_setup's keys out
-			if (e.key === "Escape") e.preventDefault(), close();
+			if (e.key === "Escape") e.preventDefault(), closeAsked();
 		});
-		modal.addEventListener("mousedown", (e) => e.target === modal && close());
-		modal.querySelector('[data-act="close"]').onclick = close;
-		modal.querySelector('[data-act="refresh"]').onclick = () => show(modal.dataset.tab, true);
-		modal.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
+		// no click-away close: a stray click outside mustn't lose a response or a request
+		// being written. Close with × or Esc (which ask first while a form has changes).
+		modal.querySelector('[data-act="close"]').onclick = closeAsked;
+		modal.querySelector('[data-act="refresh"]').onclick = guard(() => show(modal.dataset.tab, true));
+		modal.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = guard(() => show(b.dataset.tab))));
 		counts();
 		show(tab && st[tab] ? tab : tabs[0].key);
 	}
+
+	// a Respond or Ask form with something typed in it
+	function editing() {
+		const form = modal?.querySelector(".rxp-form");
+		if (!form) return false;
+		return [...form.querySelectorAll("input, textarea")].some((el) => el.value !== el.defaultValue);
+	}
+
+	// leaving a form (close, another tab, Refresh, Back) asks first if something was typed
+	const guard = (fn) => () => {
+		if (editing() && !confirm(__("Discard what you've entered?"))) return;
+		fn();
+	};
+	const closeAsked = guard(() => close());
 
 	function close() {
 		modal?.remove();
@@ -281,7 +296,7 @@
 		const setAv = (v) => ((av = v), body().querySelectorAll("[data-av]").forEach((b) => b.classList.toggle("active", b.dataset.av === v)));
 		setAv(av);
 		body().querySelectorAll("[data-av]").forEach((b) => (b.onclick = () => setAv(b.dataset.av)));
-		$(".rxp-back").onclick = () => showRequests();
+		$(".rxp-back").onclick = guard(() => showRequests());
 		itemSearch($(".rxp-item"), $(".rxp-sug"), async (code) => {
 			item = code;
 			try {
@@ -425,7 +440,7 @@
 		const $ = (s) => body().querySelector(s);
 		let vis = "All";
 		body().querySelectorAll("[data-vis]").forEach((b) => (b.onclick = () => ((vis = b.dataset.vis), body().querySelectorAll("[data-vis]").forEach((x) => x.classList.toggle("active", x === b)))));
-		$(".rxp-back").onclick = () => showAsked();
+		$(".rxp-back").onclick = guard(() => showAsked());
 		$(".rxp-product").focus();
 		$(".rxp-send").onclick = async (e) => {
 			const product = $(".rxp-product").value.trim();
