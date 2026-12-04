@@ -19,8 +19,45 @@ TIMEOUT = 30
 CACHE_KEY = "rx_pharmily:access_token"
 
 
-class NotLinked(Exception):
+class RxPharmilyError(frappe.ValidationError, RuntimeError):
+	"""RxPharmily said no (its reason is the message), or couldn't be reached."""
+
+
+class NotLinked(RxPharmilyError):
 	"""No connector linked, or RxPharmily refused the stored sign-in."""
+
+
+class Offline(RxPharmilyError):
+	"""No internet, RxPharmily down or too slow: nothing to fix here, try again later."""
+
+
+OFFLINE = "Can't reach RxPharmily right now. Check the internet connection and try again."
+BUSY = "RxPharmily isn't responding properly right now (HTTP {0}). Try again in a few minutes."
+
+
+def _fail(message: str, exc=RxPharmilyError):
+	"""A message for the person, not a traceback: shown in a dialog on the desk, as the
+	error text on the POS, and kept short in background-job logs."""
+	frappe.throw(message, exc, title=_("RxPharmily"))
+
+
+def handled() -> None:
+	"""The caller dealt with the failure: drop the message _fail queued for the person."""
+	if frappe.local.message_log:
+		frappe.local.message_log.pop()
+
+
+def _post(url: str, **kwargs) -> requests.Response:
+	"""requests.post, with the network's failures turned into Offline."""
+	try:
+		r = requests.post(url, timeout=TIMEOUT, **kwargs)
+	except (requests.ConnectionError, requests.Timeout):
+		_fail(_(OFFLINE), Offline)
+	except requests.RequestException as e:
+		_fail(_("Couldn't talk to RxPharmily: {0}").format(type(e).__name__), Offline)
+	if r.status_code >= 500 or r.status_code in (408, 429):
+		_fail(_(BUSY).format(r.status_code), Offline)
+	return r
 
 
 def settings():
@@ -49,7 +86,7 @@ def send_code(email: str) -> None:
 	"""Email a one-time code (Supabase Auth). Creates the account if it's new,
 	with the Terms acceptance RxPharmily's sign-up requires. No password."""
 	url, headers = _base()
-	r = requests.post(
+	r = _post(
 		f"{url}/auth/v1/otp",
 		json={
 			"email": email,
@@ -61,20 +98,17 @@ def send_code(email: str) -> None:
 			},
 		},
 		headers=headers,
-		timeout=TIMEOUT,
 	)
 	if r.status_code >= 400:
-		frappe.throw(_("RxPharmily couldn't send the code: {0}").format(_error(r)))
+		_fail(_("RxPharmily couldn't send the code: {0}").format(_error(r)))
 
 
 def verify_code(email: str, code: str) -> dict:
 	"""Exchange the emailed code for a session (access + refresh token)."""
 	url, headers = _base()
-	r = requests.post(
-		f"{url}/auth/v1/verify", json={"type": "email", "email": email, "token": code}, headers=headers, timeout=TIMEOUT
-	)
+	r = _post(f"{url}/auth/v1/verify", json={"type": "email", "email": email, "token": code}, headers=headers)
 	if r.status_code >= 400:
-		frappe.throw(_("That code didn't work: {0}").format(_error(r)))
+		_fail(_("That code didn't work: {0}").format(_error(r)))
 	return r.json()
 
 
@@ -110,22 +144,19 @@ def access_token() -> str:
 	s = settings()
 	refresh = s.get_password("refresh_token", raise_exception=False) if s.refresh_token else None
 	if not refresh:
-		raise NotLinked(_("RxPharmily isn't linked."))
+		_fail(_("RxPharmily isn't connected. Connect in RxPharmily Settings."), NotLinked)
 	url, headers = _base()
-	r = requests.post(
-		f"{url}/auth/v1/token?grant_type=refresh_token",
-		json={"refresh_token": refresh},
-		headers=headers,
-		timeout=TIMEOUT,
-	)
+	r = _post(f"{url}/auth/v1/token?grant_type=refresh_token", json={"refresh_token": refresh}, headers=headers)
 	if r.status_code in (400, 401, 403):
 		store_refresh_token(None)
 		set_values({"status": "Not connected", "request_message": _("The connection was signed out. Connect again.")})
 		frappe.db.commit()
-		raise NotLinked(
-			_("RxPharmily signed this connection out ({0}). Connect again in RxPharmily Settings.").format(_error(r))
+		_fail(
+			_("RxPharmily signed this connection out ({0}). Connect again in RxPharmily Settings.").format(_error(r)),
+			NotLinked,
 		)
-	r.raise_for_status()
+	if r.status_code >= 400:
+		_fail(_("RxPharmily couldn't renew the connection: {0}").format(_error(r)))
 	tokens = r.json()
 	save_session(tokens)
 	return tokens["access_token"]
@@ -135,11 +166,12 @@ def rpc(name: str, args: dict | None = None, token: str | None = None):
 	"""Call a Postgres function exposed by RxPharmily (PostgREST /rest/v1/rpc)."""
 	url, headers = _base()
 	headers["Authorization"] = f"Bearer {token or access_token()}"
-	r = requests.post(f"{url}/rest/v1/rpc/{name}", json=args or {}, headers=headers, timeout=TIMEOUT)
+	r = _post(f"{url}/rest/v1/rpc/{name}", json=args or {}, headers=headers)
 	if r.status_code == 401 and not token:
 		frappe.cache.delete_value(CACHE_KEY)  # expired early: refresh once and retry
 		headers["Authorization"] = f"Bearer {access_token()}"
-		r = requests.post(f"{url}/rest/v1/rpc/{name}", json=args or {}, headers=headers, timeout=TIMEOUT)
+		r = _post(f"{url}/rest/v1/rpc/{name}", json=args or {}, headers=headers)
 	if r.status_code >= 400:
-		raise RuntimeError(f"RxPharmily {name}: {_error(r)}")
+		# RxPharmily's own reason (e.g. "This MediScope request is closed"), for the person
+		_fail(_error(r))
 	return r.json() if r.content else None

@@ -112,7 +112,10 @@ def cancel_request() -> None:
 	_admin()
 	try:
 		client.rpc("cancel_erp_connection")
+	except client.Offline:
+		client.handled()  # no internet: forget it locally regardless
 	except Exception:  # noqa: BLE001 - forget it locally regardless
+		client.handled()
 		frappe.log_error(title="RxPharmily: cancelling the connection request failed")
 	sync.forget()
 	client.set_values({"status": "Not connected", "request_message": None})
@@ -133,7 +136,10 @@ def disconnect() -> None:
 	_admin()
 	try:
 		sync.stop_sharing()
+	except client.Offline:
+		client.handled()  # disconnecting must work without internet
 	except Exception:  # noqa: BLE001 - disconnecting must work when RxPharmily is unreachable
+		client.handled()
 		frappe.log_error(title="RxPharmily: switching prices off on disconnect failed")
 	sync.forget()
 	client.set_values({"status": "Not connected", "request_message": None})

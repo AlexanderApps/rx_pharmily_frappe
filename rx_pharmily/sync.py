@@ -103,6 +103,9 @@ def push_items(item_codes: list[str]) -> None:
 		_record(f"{len(item_codes)} item(s) updated")
 	except client.NotLinked:
 		return
+	except client.Offline as e:  # no internet: tonight's full sync sends it
+		_record(error=str(e))
+		return
 	except Exception as e:
 		frappe.log_error(title="RxPharmily: price push failed")
 		_record(error=str(e)[:500])
@@ -128,6 +131,9 @@ def full_sync() -> str | None:
 	except client.NotLinked as e:
 		_record(error=str(e))
 		return None
+	except client.Offline as e:  # no internet: next night (or Sync Prices Now) catches up
+		_record(error=str(e))
+		raise
 	except Exception as e:
 		frappe.log_error(title="RxPharmily: full price sync failed")
 		_record(error=str(e)[:500])

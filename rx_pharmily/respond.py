@@ -105,10 +105,11 @@ def send_quotation(name: str) -> dict:
 		frappe.throw(_("Connect to RxPharmily first (RxPharmily Settings)."))
 	try:
 		got = client.rpc("erp_submit_response", {"p_rfq_id": doc.rx_pharmily_rfq_id, "p_response": payload(doc)}) or {}
-	except RuntimeError as e:  # RxPharmily refused it: show its reason
-		frappe.throw(
-			str(e).replace("RxPharmily erp_submit_response: ", ""), title=_("RxPharmily didn't accept the quote")
-		)
+	except (client.Offline, client.NotLinked):
+		raise  # already says what to do
+	except client.RxPharmilyError as e:  # RxPharmily refused it: show its reason
+		client.handled()  # shown once, with this title
+		frappe.throw(str(e), title=_("RxPharmily didn't accept the quote"))
 	doc.db_set({"rx_pharmily_response_id": got.get("response_id"), "rx_pharmily_sent_on": now_datetime()})
 	doc.add_comment(
 		"Info",

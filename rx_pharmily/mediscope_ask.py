@@ -313,7 +313,9 @@ def poll() -> None:
 		return
 	try:
 		sync()
-	except Exception:  # noqa: BLE001 -- RxPharmily down: try again next hour
+	except client.Offline:
+		return  # no internet or RxPharmily down: try again next hour
+	except Exception:  # noqa: BLE001 -- anything else: logged, try again next hour
 		frappe.log_error(title="RxPharmily MediScope: fetching answers")
 
 

@@ -55,7 +55,12 @@ class RxMediScope {
 				this.currency = message.currency;
 				this.render();
 			})
-			.catch(() => this.$list.html(`<div class="rxms-empty text-muted">${__("Couldn't load MediScope requests.")}</div>`));
+			.catch(() => {
+				// the dialog already said why (e.g. no internet): offer to try again
+				this.$list.html(`<div class="rxms-empty text-muted">${__("Couldn't load MediScope requests.")}
+					<div style="margin-top:12px"><button class="btn btn-default btn-sm rxms-retry">${__("Try Again")}</button></div></div>`);
+				this.$list.find(".rxms-retry").on("click", () => this.load());
+			});
 	}
 
 	visible() {

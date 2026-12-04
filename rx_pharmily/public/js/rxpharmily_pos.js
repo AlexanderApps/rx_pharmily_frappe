@@ -19,11 +19,18 @@
 		'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><path d="M12 18h.01"/><path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/><circle cx="12" cy="12" r="2"/><path d="m13.41 10.59 5.66-5.66"/></svg>';
 
 	async function call(method, args = {}) {
-		const r = await fetch(`/api/method/${method}`, {
-			method: "POST",
-			headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token || "" },
-			body: JSON.stringify(args),
-		});
+		let r;
+		try {
+			r = await fetch(`/api/method/${method}`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token || "" },
+				body: JSON.stringify(args),
+			});
+		} catch (e) {
+			const err = new Error(__("Can't reach the server. Check the connection and try again."));
+			err.offline = true;
+			throw err;
+		}
 		const body = await r.json().catch(() => ({}));
 		if (!r.ok) {
 			let msg = __("Something went wrong.");
@@ -32,7 +39,9 @@
 			} catch (e) {
 				msg = body.exception?.split(":").slice(1).join(":").trim() || msg;
 			}
-			throw new Error(msg.replace(/<[^>]+>/g, ""));
+			const err = new Error(msg.replace(/<[^>]+>/g, ""));
+			err.offline = /Offline/.test(body.exc_type || "") || /reach RxPharmily|isn't responding/.test(err.message);
+			throw err;
 		}
 		return body.message;
 	}
@@ -156,7 +165,21 @@
 
 	const body = () => modal.querySelector(".rxp-body");
 	const loading = (text) => (body().innerHTML = `<div class="rxp-empty">${esc(text || __("Loading from RxPharmily…"))}</div>`);
-	const failed = (e) => (body().innerHTML = `<div class="rxp-empty rxp-bad">${esc(e.message)}</div>`);
+	// a failed load: what went wrong in a sentence, and Try Again (no tracebacks)
+	function failed(e) {
+		const off = e.offline;
+		body().innerHTML = `<div class="rxp-fail">
+			<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${
+				off
+					? '<path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><path d="m2 2 20 20"/>'
+					: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'
+			}</svg>
+			<b>${esc(off ? __("RxPharmily can't be reached") : __("Couldn't load this"))}</b>
+			<p>${esc(e.message)}</p>
+			<button type="button" class="rxp-btn rxp-btn-2 rxp-retry">${esc(__("Try Again"))}</button>
+		</div>`;
+		body().querySelector(".rxp-retry").onclick = () => show(modal.dataset.tab, true);
+	}
 
 	function show(tab, fresh) {
 		modal.dataset.tab = tab;
@@ -548,6 +571,10 @@
 .rxp-link { border: 0; background: none; color: #2563eb; font-weight: 600; cursor: pointer; padding: 0; }
 .rxp-back { margin-bottom: .9rem; }
 .rxp-empty { padding: 4rem 0; text-align: center; color: #6b7280; }
+.rxp-fail { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 4rem 1rem; text-align: center; color: #6b7280; }
+.rxp-fail b { color: #111827; font-size: 1rem; }
+.rxp-fail p { max-width: 440px; margin: 0 0 .5rem; }
+html.rx-dark .rxp-fail b { color: #f4f4f5; }
 .rxp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: .75rem; padding: .9rem 1rem; margin-bottom: .75rem; }
 .rxp-card-head { display: flex; justify-content: space-between; gap: 1rem; }
 .rxp-card-acts { display: flex; gap: 1rem; align-items: flex-start; }
