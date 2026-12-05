@@ -205,7 +205,7 @@
 	// ---- Requests: answer other facilities --------------------------------------------------
 	let reqs = null;
 	let reqFilter = "all";
-	let reqQuery = "";
+	let reqInput = ""; // the search box, as typed
 
 	async function showRequests(fresh) {
 		if (!reqs || fresh) {
@@ -223,29 +223,35 @@
 		const all = reqs.requests;
 		const have = all.filter((r) => r.match?.in_stock && !r.my_response);
 		const answered = all.filter((r) => r.my_response);
-		const pick = { all, have, answered }[reqFilter].filter((r) =>
-			!reqQuery ? true : [r.product, r.code, r.requester.name, r.requester.region, r.match?.item_name].some((s) => (s || "").toLowerCase().includes(reqQuery))
-		);
+		// the bar (filters, search box) is drawn once; typing redraws only the list, so the
+		// box keeps its text and cursor
 		body().innerHTML = `<div class="rxp-bar">
 				${[["all", __("All"), all.length], ["have", __("I have it"), have.length], ["answered", __("Answered"), answered.length]]
 					.map(([k, l, n]) => `<button type="button" class="rxp-chip${reqFilter === k ? " active" : ""}" data-f="${k}">${esc(l)} (${n})</button>`)
 					.join("")}
-				<input class="rxp-search" type="search" placeholder="${esc(__("Search product or facility"))}" value="${esc(reqQuery)}">
+				<input class="rxp-search" type="search" placeholder="${esc(__("Search product or facility"))}" value="${esc(reqInput)}">
 			</div>
-			${
-				pick.length
-					? `<div class="rxp-table"><div class="rxp-tr rxp-th"><div>${esc(__("Looking for"))}</div><div>${esc(__("From"))}</div><div>${esc(__("Closes in"))}</div><div>${esc(__("You have"))}</div><div></div></div>
-						${pick.map(reqRow).join("")}</div>`
-					: `<div class="rxp-empty">${esc(all.length ? __("Nothing matches.") : __("No open MediScope requests for you right now."))}</div>`
-			}`;
+			<div class="rxp-req-list"></div>`;
+		const list = () => {
+			const q = reqInput.trim().toLowerCase();
+			const pick = { all, have, answered }[reqFilter].filter((r) =>
+				!q ? true : [r.product, r.code, r.requester.name, r.requester.region, r.match?.item_name].some((x) => (x || "").toLowerCase().includes(q))
+			);
+			const el = body().querySelector(".rxp-req-list");
+			el.innerHTML = pick.length
+				? `<div class="rxp-table"><div class="rxp-tr rxp-th"><div>${esc(__("Looking for"))}</div><div>${esc(__("From"))}</div><div>${esc(__("Closes in"))}</div><div>${esc(__("You have"))}</div><div></div></div>
+					${pick.map(reqRow).join("")}</div>`
+				: `<div class="rxp-empty">${esc(all.length ? __("Nothing matches.") : __("No open MediScope requests for you right now."))}</div>`;
+			el.querySelectorAll("[data-respond]").forEach((b) => (b.onclick = () => respondForm(all.find((r) => r.id === b.dataset.respond))));
+		};
+		list();
 		body().querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => ((reqFilter = b.dataset.f), showRequests())));
 		const s = body().querySelector(".rxp-search");
 		s.oninput = () => {
-			reqQuery = s.value.trim().toLowerCase();
+			reqInput = s.value;
 			clearTimeout(s._t);
-			s._t = setTimeout(() => (showRequests(), body().querySelector(".rxp-search")?.focus()), 250);
+			s._t = setTimeout(list, 150);
 		};
-		body().querySelectorAll("[data-respond]").forEach((b) => (b.onclick = () => respondForm(all.find((r) => r.id === b.dataset.respond))));
 	}
 
 	function stockChips(m) {
