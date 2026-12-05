@@ -219,6 +219,7 @@ class RxMediScope {
 
 frappe.dom.set_style(`
 .rxms { max-width: 920px; margin: 0 auto; padding: 8px 0 40px; }
+@media (max-width: 767px) { .rxms { padding-left: 12px; padding-right: 12px; } }
 .rxms-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
 .rxms-search { flex: 1; min-width: 200px; }
 .rxms-seg { display: inline-flex; background: var(--control-bg); border-radius: var(--border-radius-md); padding: 2px; }
