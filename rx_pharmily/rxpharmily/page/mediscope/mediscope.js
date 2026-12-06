@@ -10,6 +10,10 @@ frappe.pages["mediscope"].on_page_show = function (wrapper) {
 	wrapper.mediscope && wrapper.mediscope.load();
 };
 
+frappe.pages["mediscope"].on_page_hide = function (wrapper) {
+	wrapper.mediscope && wrapper.mediscope.close_photo();
+};
+
 class RxMediScope {
 	constructor(page) {
 		this.page = page;
@@ -43,7 +47,38 @@ class RxMediScope {
 			this.render();
 		});
 		this.$list.on("click", ".rxms-respond", (e) => this.respond(this.rows.find((r) => r.id === e.currentTarget.dataset.id)));
-		this.$list.on("click", "img.rxms-img", (e) => window.open(e.currentTarget.dataset.src, "_blank"));
+		// a photo opens docked on the right, beside the list (another photo swaps it; again closes it)
+		this.$list.on("click", "img.rxms-img", (e) => {
+			const r = this.rows.find((x) => x.id === e.currentTarget.dataset.id);
+			r && this.shown === r.id ? this.close_photo() : r && this.show_photo(r);
+		});
+		$(document).on("keydown.rxms", (e) => e.key === "Escape" && this.shown && this.close_photo());
+	}
+
+	show_photo(r) {
+		const esc = frappe.utils.escape_html, src = esc(r.image_url);
+		this.close_photo();
+		this.shown = r.id;
+		$(`<aside class="rxms-photo">
+			<header>
+				<div><b>${esc(r.product)}</b><small>${[r.code, r.requester && r.requester.name].filter(Boolean).map(esc).join(" · ")}</small></div>
+				<a href="${src}" target="_blank" title="${__("Open in a new tab")}">${frappe.utils.icon("external-link", "sm")}</a>
+				<button class="btn btn-xs btn-default" title="${__("Close")}">${frappe.utils.icon("x", "sm")}</button>
+			</header>
+			<div class="rxms-photo-img"><img src="${src}" alt=""></div>
+		</aside>`)
+			.appendTo(document.body)
+			.on("click", "button", () => this.close_photo());
+		document.body.classList.add("rxms-split");
+		this.$list.find(".rxms-card").removeClass("rxms-on");
+		this.$list.find(`img.rxms-img[data-id="${CSS.escape(r.id)}"]`).closest(".rxms-card").addClass("rxms-on");
+	}
+
+	close_photo() {
+		this.shown = null;
+		document.querySelector(".rxms-photo")?.remove();
+		document.body.classList.remove("rxms-split");
+		this.$list && this.$list.find(".rxms-card").removeClass("rxms-on");
 	}
 
 	load() {
@@ -82,6 +117,7 @@ class RxMediScope {
 			return this.$list.html(`<div class="rxms-empty text-muted">${msg}</div>`);
 		}
 		this.$list.html(rows.map((r) => this.card(r, esc)).join(""));
+		if (this.shown) this.$list.find(`img.rxms-img[data-id="${CSS.escape(this.shown)}"]`).closest(".rxms-card").addClass("rxms-on");
 	}
 
 	card(r, esc) {
@@ -104,7 +140,7 @@ class RxMediScope {
 			? `<div class="rxms-sent">${__("You answered")}: ${__(r.my_response.availability === "full" ? "Full" : "Partial")} · ${esc(r.my_response.facility_where_available)} · ${format_currency(r.my_response.cost, r.my_response.currency)}</div>`
 			: "";
 		return `<div class="rxms-card">
-			${r.image_url ? `<img class="rxms-img" src="${esc(r.image_url)}" data-src="${esc(r.image_url)}" alt="">` : `<div class="rxms-img rxms-noimg">${esc((r.product || "?").slice(0, 1).toUpperCase())}</div>`}
+			${r.image_url ? `<img class="rxms-img" src="${esc(r.image_url)}" data-id="${esc(r.id)}" alt="">` : `<div class="rxms-img rxms-noimg">${esc((r.product || "?").slice(0, 1).toUpperCase())}</div>`}
 			<div class="rxms-body">
 				<div class="rxms-head">
 					<div>
@@ -245,5 +281,18 @@ frappe.dom.set_style(`
 .rxms-pill.grey { background: var(--control-bg); color: var(--text-muted); }
 .rxms-sent { font-size: var(--text-sm); color: var(--text-muted); border-top: 1px dashed var(--border-color); padding-top: 6px; }
 .rxms-empty { text-align: center; padding: 60px 0; }
+.rxms-card.rxms-on { border-color: var(--text-muted); }
+body.rxms-split .page-container { margin-right: 38vw; }
+body.rxms-split .page-head { right: 38vw; }
+.rxms-photo { position: fixed; top: var(--navbar-height, 48px); right: 0; bottom: 0; width: 38vw; z-index: 1019;
+	display: flex; flex-direction: column; background: var(--card-bg); border-left: 1px solid var(--border-color); }
+.rxms-photo header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border-color); font-size: var(--text-sm); }
+.rxms-photo header div { flex: 1; min-width: 0; }
+.rxms-photo header b, .rxms-photo header small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rxms-photo header small { color: var(--text-muted); }
+.rxms-photo header a { color: var(--text-muted); }
+.rxms-photo-img { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.rxms-photo-img img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--border-radius-md); }
+@media (max-width: 991px) { .rxms-photo { width: 100vw; } body.rxms-split .page-container { margin-right: 0; } body.rxms-split .page-head { right: 0; } }
 .rxms-ask { padding: 8px 10px; background: var(--subtle-fg); border-radius: var(--border-radius-md); margin-bottom: 4px; }
 `);
