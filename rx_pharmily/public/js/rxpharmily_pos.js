@@ -179,7 +179,7 @@
 	}
 
 	const body = () => modal.querySelector(".rxp-body");
-	const loading = (text) => (body().innerHTML = `<div class="rxp-empty">${esc(text || __("Loading from RxPharmily…"))}</div>`);
+	const loading = (text) => (body().innerHTML = rx_pharmily.spinner(text || __("Loading…")));
 	// a failed load: what went wrong in a sentence, and Try Again (no tracebacks)
 	function failed(e) {
 		const off = e.offline;
@@ -209,7 +209,7 @@
 
 	async function showRequests(fresh) {
 		if (!reqs || fresh) {
-			loading();
+			loading(__("Loading requests…"));
 			try {
 				const r = await call("rx_pharmily.mediscope.requests");
 				reqs = r;
@@ -471,7 +471,7 @@
 
 	// ---- RxRFQs ------------------------------------------------------------------------------
 	async function showRfqs() {
-		loading();
+		loading(__("Loading RxRFQs…"));
 		let rows;
 		try {
 			rows = await call("rx_pharmily.rfqs.list_rfqs", { kind: "open" });

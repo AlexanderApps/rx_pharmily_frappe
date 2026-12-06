@@ -7,7 +7,7 @@ rx_pharmily.get_from = function (kind, rfq_id) {
 	const api = "rx_pharmily.rfqs.";
 	const esc = frappe.utils.escape_html;
 	if (rfq_id) return review(kind, rfq_id); // straight to one RFQ (e.g. "Quote" on the POS)
-	frappe.call({ method: api + "list_rfqs", args: { kind }, freeze: true, freeze_message: __("Loading from RxPharmily…") }).then(({ message: rows }) => {
+	rx_pharmily.load({ method: api + "list_rfqs", args: { kind } }, kind === "open" ? __("Loading RxRFQs…") : __("Loading awards…")).then(({ message: rows }) => {
 		if (!rows.length) {
 			return frappe.msgprint(kind === "open" ? __("No open RxRFQs for your facility right now.") : __("No awards in the last 180 days."));
 		}
@@ -36,7 +36,7 @@ rx_pharmily.get_from = function (kind, rfq_id) {
 	});
 
 	function review(kind, rfq_id) {
-		frappe.call({ method: api + "preview", args: { kind, rfq_id }, freeze: true }).then(({ message: p }) => {
+		rx_pharmily.load({ method: api + "preview", args: { kind, rfq_id } }, __("Loading RxRFQ…")).then(({ message: p }) => {
 			const d = new frappe.ui.Dialog({
 				title: __("{0} from {1}", [p.rfq.code, p.requester.name]),
 				size: "extra-large",

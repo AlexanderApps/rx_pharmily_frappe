@@ -85,9 +85,11 @@ class RxMediScope {
 	}
 
 	load() {
-		this.$list.html(`<div class="rxms-empty text-muted">${__("Loading from RxPharmily…")}</div>`);
+		// first load: the spinner in place of the list; Refresh: over the list shown, blurred
+		const cover = this.rows.length && this.$list.find(".rxms-card").length ? rx_pharmily.cover(this.$list, __("Loading requests…")) : null;
+		if (!cover) this.$list.html(rx_pharmily.spinner(__("Loading requests…")));
 		frappe
-			.call({ method: "rx_pharmily.mediscope.requests" })
+			.call({ method: "rx_pharmily.mediscope.requests", always: () => cover && cover.done() })
 			.then(({ message }) => {
 				this.rows = message.requests;
 				this.currency = message.currency;

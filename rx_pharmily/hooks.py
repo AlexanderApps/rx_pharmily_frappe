@@ -7,7 +7,7 @@ app_license = "Proprietary"
 required_apps = ["frappe", "erpnext"]
 
 # "Get from RxPharmily" on the Quotation and Sales Order lists
-app_include_js = ["/assets/rx_pharmily/js/get_from_rxpharmily.js", "/assets/rx_pharmily/js/mediscope_ask.js"]
+app_include_js = ["/assets/rx_pharmily/js/rx_loader.js", "/assets/rx_pharmily/js/get_from_rxpharmily.js", "/assets/rx_pharmily/js/mediscope_ask.js"]
 doctype_js = {
 	"Quotation": "public/js/quotation.js",
 	# Ask on MediScope (rx_stock's Pings and Customer Requests)
@@ -43,7 +43,7 @@ scheduler_events = {
 
 # RxPharmily on the POS Next screen: sidebar button + panel (rx_setup loads it unless
 # Rx Setup Settings → POS Screen → RxPharmily on the POS is off)
-rx_pos_include_js = ["/assets/rx_pharmily/js/rxpharmily_pos.js"]
+rx_pos_include_js = ["/assets/rx_pharmily/js/rx_loader.js", "/assets/rx_pharmily/js/rxpharmily_pos.js"]
 
 # Rx Home (rx_setup): MediScope requests you can fill, and answers to the ones you asked
 rx_home_tiles = [
