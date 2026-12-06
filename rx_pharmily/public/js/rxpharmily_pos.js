@@ -132,12 +132,12 @@
 			<div class="rxp-tabs">${tabs
 				.map((t) => `<button type="button" data-tab="${t.key}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg>${esc(t.label())}<span class="rxp-count" data-count="${t.key}"></span></button>`)
 				.join("")}</div>
-			<div class="rxp-body"></div>
+			<div class="rxp-main"><div class="rxp-body"></div><aside class="rxp-photo" hidden></aside></div>
 		</div>`;
 		document.body.appendChild(modal);
 		modal.addEventListener("keydown", (e) => {
 			e.stopPropagation(); // keep POS Next's and rx_setup's keys out
-			if (e.key === "Escape") e.preventDefault(), closeAsked();
+			if (e.key === "Escape") e.preventDefault(), photoOpen() ? closePhoto() : closeAsked();
 		});
 		// no click-away close: a stray click outside mustn't lose a response or a request
 		// being written. Close with × or Esc (which ask first while a form has changes).
@@ -197,9 +197,41 @@
 	}
 
 	function show(tab, fresh) {
+		closePhoto();
 		modal.dataset.tab = tab;
 		modal.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
 		({ answer: showRequests, ask: showAsked, rfqs: showRfqs })[tab](fresh);
+	}
+
+	// ---- a request's photo, docked beside the list (over it on a small screen) -------------
+	const photoOpen = () => !!modal && !modal.querySelector(".rxp-photo").hidden;
+	function showPhoto(r) {
+		const aside = modal.querySelector(".rxp-photo");
+		if (photoOpen() && aside.dataset.id === r.id) return closePhoto();
+		aside.dataset.id = r.id;
+		aside.innerHTML = `<header>
+				<div><b>${esc(r.product)}</b><small>${esc([r.code, r.requester.name].filter(Boolean).join(" · "))}</small></div>
+				<a href="${esc(r.image_url)}" target="_blank" rel="noopener" title="${esc(__("Open in a new tab"))}">↗</a>
+				<button type="button" class="rxp-x" aria-label="${esc(__("Close"))}">✕</button>
+			</header>
+			<div class="rxp-photo-img"><img src="${esc(r.image_url)}" alt=""></div>`;
+		aside.querySelector(".rxp-x").onclick = closePhoto;
+		aside.hidden = false;
+		modal.classList.add("rxp-split");
+		markPhoto();
+	}
+	function closePhoto() {
+		const aside = modal?.querySelector(".rxp-photo");
+		if (!aside) return;
+		aside.hidden = true;
+		aside.dataset.id = "";
+		aside.innerHTML = "";
+		modal.classList.remove("rxp-split");
+		markPhoto();
+	}
+	function markPhoto() {
+		const id = photoOpen() ? modal.querySelector(".rxp-photo").dataset.id : null;
+		modal.querySelectorAll(".rxp-rq").forEach((c) => c.classList.toggle("on", c.dataset.id === id));
 	}
 
 	// ---- Requests: answer other facilities --------------------------------------------------
@@ -239,10 +271,11 @@
 			);
 			const el = body().querySelector(".rxp-req-list");
 			el.innerHTML = pick.length
-				? `<div class="rxp-table"><div class="rxp-tr rxp-th"><div>${esc(__("Looking for"))}</div><div>${esc(__("From"))}</div><div>${esc(__("Closes in"))}</div><div>${esc(__("You have"))}</div><div></div></div>
-					${pick.map(reqRow).join("")}</div>`
+				? pick.map(reqRow).join("")
 				: `<div class="rxp-empty">${esc(all.length ? __("Nothing matches.") : __("No open MediScope requests for you right now."))}</div>`;
-			el.querySelectorAll("[data-respond]").forEach((b) => (b.onclick = () => respondForm(all.find((r) => r.id === b.dataset.respond))));
+			el.querySelectorAll("[data-respond]").forEach((b) => (b.onclick = guard(() => (closePhoto(), respondForm(all.find((r) => r.id === b.dataset.respond))))));
+			el.querySelectorAll("[data-photo]").forEach((b) => (b.onclick = () => showPhoto(all.find((r) => r.id === b.dataset.photo))));
+			markPhoto();
 		};
 		list();
 		body().querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => ((reqFilter = b.dataset.f), showRequests())));
@@ -262,17 +295,25 @@
 	function reqRow(r) {
 		const m = r.match;
 		const you = !m
-			? `<span class="rxp-pill grey">${esc(__("Not stocked"))}</span>`
+			? `<span class="rxp-pill grey">${esc(__("Not stocked"))}</span><span class="rxp-small rxp-muted">${esc(__("No matching item"))}</span>`
 			: `<span class="rxp-pill ${m.in_stock ? "green" : "orange"}">${esc(m.in_stock ? __("In stock") : __("Out of stock"))}</span>
-				<div class="rxp-small">${esc(m.item_code)}: ${esc(m.item_name || "")}${m.price ? ` · ${money(m.price, reqs.currency)} / ${esc(m.uom)}` : ""}</div>
+				<span class="rxp-small"><b>${esc(m.item_code)}</b> ${esc(m.item_name || "")}${m.price ? ` · ${money(m.price, reqs.currency)} / ${esc(m.uom)}` : ""}</span>
 				<div class="rxp-tags">${stockChips(m)}</div>`;
 		const sent = r.my_response ? `<div class="rxp-sent">${esc(__("You answered"))}: ${esc(r.my_response.availability === "full" ? __("Full") : __("Partial"))} · ${esc(r.my_response.facility_where_available)} · ${money(r.my_response.cost, r.my_response.currency)}</div>` : "";
-		return `<div class="rxp-tr">
-			<div>${r.image_url ? `<img class="rxp-img" src="${esc(r.image_url)}" alt="">` : ""}<b>${esc(r.product)}</b><div class="rxp-small rxp-muted">${esc(r.code)}</div>${r.comment ? `<div class="rxp-note">${esc(r.comment)}</div>` : ""}${sent}</div>
-			<div>${esc(r.requester.name)}<div class="rxp-small rxp-muted">${esc(r.requester.region || "")}</div></div>
-			<div>${esc(timeLeft(r.deadline))}${r.response_count ? `<div class="rxp-small rxp-muted">${esc(__("{0} answer(s)", [r.response_count]))}</div>` : ""}</div>
-			<div>${you}</div>
-			<div class="rxp-right"><button type="button" class="rxp-btn ${r.my_response ? "rxp-btn-2" : ""}" data-respond="${esc(r.id)}">${esc(r.my_response ? __("Update") : __("Respond"))}</button></div>
+		const thumb = r.image_url
+			? `<button type="button" class="rxp-thumb" data-photo="${esc(r.id)}" title="${esc(__("View photo"))}"><img src="${esc(r.image_url)}" alt=""></button>`
+			: `<div class="rxp-thumb rxp-thumb-none">${esc((r.product || "?").slice(0, 1).toUpperCase())}</div>`;
+		const meta = [r.code, r.requester.name, r.requester.region].filter(Boolean).map(esc).join(" · ");
+		const left = `${esc(__("Closes in"))} ${esc(timeLeft(r.deadline))}${r.response_count ? ` · ${esc(__("{0} answer(s)", [r.response_count]))}` : ""}`;
+		return `<div class="rxp-rq" data-id="${esc(r.id)}">
+			${thumb}
+			<div class="rxp-rq-body">
+				<div><b class="rxp-rq-title">${esc(r.product)}</b><div class="rxp-small rxp-muted">${meta}</div><div class="rxp-small rxp-muted">${left}</div></div>
+				${r.comment ? `<div class="rxp-note">${esc(r.comment)}</div>` : ""}
+				<div class="rxp-rq-you">${you}</div>
+				${sent}
+			</div>
+			<div class="rxp-rq-act"><button type="button" class="rxp-btn ${r.my_response ? "rxp-btn-2" : ""}" data-respond="${esc(r.id)}">${esc(r.my_response ? __("Update") : __("Respond"))}</button></div>
 		</div>`;
 	}
 
@@ -568,7 +609,45 @@
 .rxp-rfq .rxp-tr { grid-template-columns: 2.4fr 1.6fr .6fr .9fr 9rem; }
 .rxp-th { border-top: 0; background: #f9fafb; color: #374151; font-weight: 600; font-size: .8rem; padding: .65rem 1rem; }
 .rxp-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
-.rxp-img { float: left; width: 2.6rem; height: 2.6rem; object-fit: cover; border-radius: .4rem; margin: 0 .6rem .3rem 0; }
+.rxp-main { flex: 1; min-height: 0; display: flex; position: relative; }
+.rxp-main .rxp-body { min-width: 0; }
+.rxp-req-list { display: flex; flex-direction: column; gap: .75rem; }
+.rxp-rq { display: flex; gap: 1rem; padding: 1rem 1.1rem; background: #fff; border: 1px solid #e5e7eb; border-radius: .85rem; transition: border-color .15s, box-shadow .15s; }
+.rxp-rq:hover { box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.rxp-rq.on { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+.rxp-thumb { flex: none; width: 4.25rem; height: 4.25rem; padding: 0; border: 1px solid #e5e7eb; border-radius: .6rem; overflow: hidden; background: #f3f4f6; cursor: zoom-in; }
+.rxp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+.rxp-thumb:hover img { transform: scale(1.06); }
+.rxp-thumb-none { display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 1.4rem; font-weight: 700; cursor: default; }
+.rxp-rq-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .55rem; }
+.rxp-rq-act { flex: none; }
+.rxp-rq-title { display: block; font-size: 1rem; margin-bottom: .15rem; }
+.rxp-rq-you { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; padding-top: .55rem; border-top: 1px dashed #e5e7eb; }
+.rxp-rq-you .rxp-tags { width: 100%; margin-top: 0; }
+.rxp-rq .rxp-note { margin-top: 0; }
+.rxp-photo { flex: none; width: 42%; display: flex; flex-direction: column; border-left: 1px solid #e5e7eb; background: #fff; }
+.rxp-photo[hidden] { display: none; }
+.rxp-photo header { display: flex; align-items: center; gap: .75rem; padding: .8rem 1.1rem; border-bottom: 1px solid #e5e7eb; }
+.rxp-photo header div { flex: 1; min-width: 0; }
+.rxp-photo header b, .rxp-photo header small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rxp-photo header small { color: #6b7280; }
+.rxp-photo header a { color: #6b7280; text-decoration: none; font-size: 1.05rem; }
+.rxp-photo-img { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 1.5rem; overflow: auto; }
+.rxp-photo-img img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: .6rem; }
+@media (max-width: 900px) { .rxp-photo { position: absolute; inset: 0; width: auto; z-index: 6; border-left: 0; } }
+@media (max-width: 640px) {
+	.rxp-body { padding: 1rem; }
+	.rxp-search { min-width: 0; width: 100%; margin-left: 0; }
+	.rxp-rq { padding: .85rem; gap: .75rem; }
+	.rxp-thumb { width: 3.25rem; height: 3.25rem; }
+	.rxp-rq { flex-wrap: wrap; }
+	.rxp-rq-body { flex-basis: calc(100% - 4rem); }
+	.rxp-rq-act { width: 100%; }
+	.rxp-rq-act .rxp-btn { width: 100%; }
+	.rxp-head { padding: .9rem 1rem; }
+	.rxp-tabs { overflow-x: auto; padding: 0 .5rem; }
+	.rxp-tabs button { white-space: nowrap; }
+}
 .rxp-small { font-size: .8rem; }
 .rxp-muted { color: #6b7280; }
 .rxp-bad { color: #dc2626 !important; }
@@ -629,8 +708,10 @@ html.rx-dark .rxp-tabs, html.rx-dark .rxp-body, html.rx-dark .rxp-th { backgroun
 html.rx-dark .rxp-tabs button { color: #a1a1aa; }
 html.rx-dark .rxp-tabs button.active { color: #fb923c; border-bottom-color: #fb923c; }
 html.rx-dark .rxp-title-icon { background: #1e293b; color: #93c5fd; }
-html.rx-dark .rxp-table, html.rx-dark .rxp-card, html.rx-dark .rxp-form, html.rx-dark .rxp-chip, html.rx-dark .rxp-search, html.rx-dark .rxp-sug { background: #18181b; border-color: #27272a; color: #e4e4e7; }
-html.rx-dark .rxp-tr { border-color: #27272a; }
+html.rx-dark .rxp-rq, html.rx-dark .rxp-photo, html.rx-dark .rxp-table, html.rx-dark .rxp-card, html.rx-dark .rxp-form, html.rx-dark .rxp-chip, html.rx-dark .rxp-search, html.rx-dark .rxp-sug { background: #18181b; border-color: #27272a; color: #e4e4e7; }
+html.rx-dark .rxp-tr, html.rx-dark .rxp-photo header, html.rx-dark .rxp-rq-you, html.rx-dark .rxp-thumb { border-color: #27272a; }
+html.rx-dark .rxp-thumb { background: #27272a; }
+html.rx-dark .rxp-rq.on { border-color: #3b82f6; }
 html.rx-dark .rxp-th { color: #d4d4d8; }
 html.rx-dark .rxp-chip.active { background: #1e3a8a; border-color: #3b82f6; color: #dbeafe; }
 html.rx-dark .rxp-note, html.rx-dark .rxp-tag, html.rx-dark .rxp-ask, html.rx-dark .rxp-seg, html.rx-dark .rxp-answer { background: #27272a; border-color: #3f3f46; }
