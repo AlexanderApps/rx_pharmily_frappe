@@ -52,7 +52,10 @@ class RxMediScope {
 			const r = this.rows.find((x) => x.id === e.currentTarget.dataset.id);
 			r && this.shown === r.id ? this.close_photo() : r && this.show_photo(r);
 		});
-		$(document).on("keydown.rxms", (e) => e.key === "Escape" && this.shown && this.close_photo());
+		// a block, not an expression: a jQuery handler returning false blocks the key everywhere
+		$(document).off("keydown.rxms").on("keydown.rxms", (e) => {
+			if (e.key === "Escape" && this.shown) this.close_photo();
+		});
 	}
 
 	show_photo(r) {
