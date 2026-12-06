@@ -1,4 +1,4 @@
-// RxPharmily's loading spinner: two thin arcs turning against each other over a soft glow,
+// RxPharmily's loading spinner: three thin arcs, bright to dim, each turning its own way over a soft glow,
 // "LOADING…" beneath. For waits on RxPharmily (MediScope requests, RxRFQs), on the desk and
 // the POS (no jQuery, no desk helpers needed).
 //   rx_pharmily.spinner(text)         → HTML, for a list or panel that is still empty
@@ -14,7 +14,8 @@
 	rx.spinner = (text) => `<div class="rxl" role="status" aria-live="polite">
 		<svg class="rxl-mark" viewBox="0 0 48 48" aria-hidden="true">
 			<circle class="rxl-outer" cx="24" cy="24" r="21" pathLength="360"/>
-			<circle class="rxl-inner" cx="24" cy="24" r="13" pathLength="360"/>
+			<circle class="rxl-middle" cx="24" cy="24" r="16.5" pathLength="360"/>
+			<circle class="rxl-inner" cx="24" cy="24" r="12" pathLength="360"/>
 		</svg>
 		<div class="rxl-text">${esc(text || t("Loading…"))}</div>
 	</div>`;
@@ -62,13 +63,15 @@
 .rxl { --rxl-fg: var(--text-color, #111827); --rxl-muted: var(--text-muted, #6b7280);
 	display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 56px 0; }
 html.rx-dark .rxl { --rxl-fg: #f4f4f5; --rxl-muted: #a1a1aa; }
-.rxl-mark { width: 44px; height: 44px; overflow: visible; fill: none; stroke-linecap: round; border-radius: 50%;
+.rxl-mark { width: 48px; height: 48px; overflow: visible; fill: none; stroke-linecap: round; border-radius: 50%;
 	background: radial-gradient(circle, color-mix(in srgb, var(--rxl-fg) 7%, transparent) 0 55%, transparent 72%); }
-.rxl-outer { stroke: var(--rxl-fg); stroke-width: 2; stroke-dasharray: 240 120; transform-origin: 24px 24px; animation: rxl-spin 1.1s linear infinite; }
-.rxl-inner { stroke: var(--rxl-muted); stroke-width: 1.6; stroke-dasharray: 120 240; transform-origin: 24px 24px; animation: rxl-spin 1.7s linear infinite reverse; }
+.rxl-mark circle { transform-origin: 24px 24px; }
+.rxl-outer { stroke: var(--rxl-fg); stroke-width: 2.2; stroke-dasharray: 235 125; animation: rxl-spin 1.2s linear infinite; }
+.rxl-middle { stroke: var(--rxl-fg); stroke-opacity: .55; stroke-width: 1.9; stroke-dasharray: 200 160; animation: rxl-spin 1.6s linear infinite reverse; }
+.rxl-inner { stroke: var(--rxl-fg); stroke-opacity: .38; stroke-width: 1.7; stroke-dasharray: 105 255; animation: rxl-spin .95s linear infinite; }
 .rxl-text { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--rxl-muted); }
 @keyframes rxl-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .rxl-outer, .rxl-inner { animation-duration: 3s; } }
+@media (prefers-reduced-motion: reduce) { .rxl-mark circle { animation-duration: 3s; } }
 .rxl-veil { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
 	background: color-mix(in srgb, var(--bg-color, #fff) 55%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
 	border-radius: inherit; opacity: 0; transition: opacity .18s ease; }
