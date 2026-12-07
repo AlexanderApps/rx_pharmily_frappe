@@ -109,6 +109,30 @@ def for_source(source_doctype: str, source_name: str) -> list[dict]:
 	return asks_for(source_doctype, source_name)
 
 
+PHOTO_MAX = 5 * 1024 * 1024  # bytes, after the form has shrunk it
+PHOTO_TYPES = {"image/jpeg": ("jpg", b"\xff\xd8\xff"), "image/png": ("png", b"\x89PNG"), "image/webp": ("webp", b"RIFF")}
+
+
+def _photo(data_url: str) -> tuple[bytes, str, str]:
+	"""A data URL from the form → (bytes, extension, content type); only JPEG, PNG or WebP."""
+	import base64
+	import re
+
+	m = re.match(r"^data:(image/[a-z]+);base64,(.+)$", (data_url or "").strip(), re.S)
+	if not m or m.group(1) not in PHOTO_TYPES:
+		frappe.throw(_("The photo must be a JPEG, PNG or WebP image."))
+	try:
+		data = base64.b64decode(m.group(2), validate=True)
+	except ValueError:
+		frappe.throw(_("The photo couldn't be read. Pick it again."))
+	ext, magic = PHOTO_TYPES[m.group(1)]
+	if not data.startswith(magic):
+		frappe.throw(_("The photo must be a JPEG, PNG or WebP image."))
+	if len(data) > PHOTO_MAX:
+		frappe.throw(_("The photo is too big (at most 5 MB)."))
+	return data, ext, m.group(1)
+
+
 @frappe.whitelist()
 def ask(
 	product: str,
@@ -120,8 +144,10 @@ def ask(
 	source_name: str | None = None,
 	branch: str | None = None,
 	pos_profile: str | None = None,
+	image: str | None = None,
 ) -> str:
-	"""Publish the request on RxPharmily, then keep it here. Returns its name."""
+	"""Publish the request on RxPharmily, then keep it here. Returns its name.
+	image: a photo as a data URL (the form shrinks it first), uploaded as the app does."""
 	_check()
 	if pos_profile and not branch:  # asked from the POS: the till's branch
 		try:
@@ -139,19 +165,29 @@ def ask(
 		frappe.throw(_("The deadline must be in the future."))
 	if source_doctype and source_name:
 		frappe.get_doc(source_doctype, source_name).check_permission("read")
-	got = client.rpc(
-		"erp_create_mediscope",
-		{
-			"p_request": {
-				"product": product,
-				"comment": (comment or "").strip(),
-				"deadline": _utc_iso(deadline) if deadline else None,
-				"visibility": visibility,
-				"via_user": get_fullname(frappe.session.user),
-			}
-		},
-	) or {}
+	photo = _photo(image) if image else None  # checked before anything is sent
+	image_url, path = client.upload_image("mediscope", f"erp-{frappe.utils.random_string(6)}.{photo[1]}", photo[0], photo[2]) if photo else (None, None)
+	try:
+		got = client.rpc(
+			"erp_create_mediscope",
+			{
+				"p_request": {
+					"product": product,
+					"comment": (comment or "").strip(),
+					"deadline": _utc_iso(deadline) if deadline else None,
+					"visibility": visibility,
+					"via_user": get_fullname(frappe.session.user),
+					"image_url": image_url,
+				}
+			},
+		) or {}
+	except Exception:
+		if path:
+			client.delete_image(path)
+		raise
 	if not got.get("id"):
+		if path:
+			client.delete_image(path)
 		frappe.throw(_("RxPharmily didn't take the request. Try again."))
 	doc = frappe.get_doc(
 		{
@@ -164,6 +200,7 @@ def ask(
 			"status": "Published",
 			"code": got.get("code"),
 			"request_id": got["id"],
+			"image_url": image_url,
 			"asked_by": frappe.session.user,
 			"branch": branch,
 			"source_doctype": source_doctype or None,
@@ -280,7 +317,7 @@ def mine(limit: int = 40) -> list[dict]:
 	_check()
 	rows = frappe.get_all(
 		ASK,
-		fields=["name", "product", "code", "status", "deadline", "response_count", "comment", "branch", "asked_by", "creation", "chosen_response"],
+		fields=["name", "product", "code", "status", "deadline", "response_count", "comment", "branch", "asked_by", "creation", "chosen_response", "image_url"],
 		order_by="creation desc",
 		limit=cint(limit) or 40,
 	)

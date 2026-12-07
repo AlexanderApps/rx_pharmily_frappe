@@ -141,3 +141,75 @@ class TestAskMediScope(IntegrationTestCase):
 		frappe.clear_document_cache(client.SETTINGS, client.SETTINGS)
 		self.assertFalse(ma.show_tile(ASKER))
 		self.assertRaises(frappe.ValidationError, ma.ask, "x")
+
+
+class TestAskWithPhoto(TestAskMediScope):
+	"""A photo with the request: uploaded as the app does (app-images/mediscope/<user>/…)."""
+
+	JPEG = "data:image/jpeg;base64," + __import__("base64").b64encode(b"\xff\xd8\xff\xe0" + b"0" * 64).decode()
+
+	def setUp(self):
+		super().setUp()
+		import base64
+		import json
+
+		payload = base64.urlsafe_b64encode(json.dumps({"sub": "u-123"}).encode()).decode().rstrip("=")
+		self.token = patch("rx_pharmily.client.access_token", return_value=f"h.{payload}.s")
+		self.token.start()
+		self.posted, self.deleted = [], []
+
+		class R:
+			status_code = 200
+			content = b"{}"
+
+			def json(self):
+				return {}
+
+		self.post = patch("rx_pharmily.client._post", side_effect=lambda url, **kw: (self.posted.append((url, kw)), R())[1])
+		self.post.start()
+		self.delete = patch("rx_pharmily.client.requests.delete", side_effect=lambda url, **kw: self.deleted.append(url))
+		self.delete.start()
+
+	def tearDown(self):
+		for p in (self.token, self.post, self.delete):
+			p.stop()
+		super().tearDown()
+
+	def test_photo_uploaded_and_sent(self):
+		name = ma.ask("Zz Dislep 25mg tablet", image=self.JPEG)
+		(url, kw), = self.posted
+		self.assertIn("/storage/v1/object/app-images/mediscope/u-123/", url)
+		self.assertTrue(url.endswith(".jpg"))
+		self.assertEqual(kw["headers"]["Content-Type"], "image/jpeg")
+		sent = [a for n, a in self.calls if n == "erp_create_mediscope"][0]["p_request"]["image_url"]
+		self.assertIn("/storage/v1/object/public/app-images/mediscope/u-123/", sent)
+		self.assertEqual(frappe.db.get_value(ma.ASK, name, "image_url"), sent)
+		self.assertEqual([r for r in ma.mine() if r.name == name][0].image_url, sent)
+
+	def test_no_photo(self):
+		ma.ask("Zz Dislep 25mg tablet")
+		self.assertEqual(self.posted, [])
+		self.assertIsNone([a for n, a in self.calls if n == "erp_create_mediscope"][0]["p_request"]["image_url"])
+
+	def test_only_images(self):
+		import base64
+
+		for bad in ("data:text/html;base64," + base64.b64encode(b"<b>x</b>").decode(),
+				"data:image/jpeg;base64," + base64.b64encode(b"<svg/>").decode(),  # says JPEG, isn't
+				"https://example.com/x.jpg"):
+			with self.assertRaises(frappe.ValidationError):
+				ma.ask("Zz Dislep 25mg tablet", image=bad)
+		self.assertEqual(self.posted, [])
+
+	def test_photo_removed_when_the_request_fails(self):
+		self.rpc.stop()
+		failing = patch("rx_pharmily.mediscope_ask.client.rpc", side_effect=frappe.ValidationError("closed"))
+		failing.start()
+		try:
+			with self.assertRaises(frappe.ValidationError):
+				ma.ask("Zz Dislep 25mg tablet", image=self.JPEG)
+		finally:
+			failing.stop()
+			self.rpc.start()
+		self.assertEqual(len(self.deleted), 1)
+		self.assertIn("/storage/v1/object/app-images/mediscope/u-123/", self.deleted[0])

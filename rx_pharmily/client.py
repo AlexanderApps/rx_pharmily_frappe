@@ -8,6 +8,11 @@ token means the connection is gone: the settings ask to connect again.
 
 from __future__ import annotations
 
+import base64
+import json
+import re
+import time
+
 import frappe
 import requests
 from frappe import _
@@ -175,3 +180,44 @@ def rpc(name: str, args: dict | None = None, token: str | None = None):
 		# RxPharmily's own reason (e.g. "This MediScope request is closed"), for the person
 		_fail(_error(r))
 	return r.json() if r.content else None
+
+
+# ---- photos (Supabase Storage) -------------------------------------------------------------
+BUCKET = "app-images"  # the app's shared public bucket: <context>/<user id>/<time>-<name>
+
+
+def _uid(token: str) -> str:
+	"""The connector account's user id (the access token's subject)."""
+	try:
+		part = token.split(".")[1]
+		return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))["sub"]
+	except (IndexError, KeyError, ValueError):
+		_fail(_("RxPharmily's sign-in can't be read. Connect again in RxPharmily Settings."), NotLinked)
+
+
+def upload_image(context: str, filename: str, data: bytes, content_type: str) -> tuple[str, str]:
+	"""Upload a photo as the app does (rx_pharmily's app-image-storage). Returns (public URL,
+	storage path); only this connection's folder may be written (the bucket's rule)."""
+	token = access_token()
+	safe = re.sub(r"[^a-zA-Z0-9._-]", "_", filename or "photo.jpg")[-80:]
+	path = f"{context}/{_uid(token)}/{int(time.time() * 1000)}-{safe}"
+	url, headers = _base()
+	headers.update({"Authorization": f"Bearer {token}", "Content-Type": content_type, "x-upsert": "false"})
+	r = _post(f"{url}/storage/v1/object/{BUCKET}/{path}", data=data, headers=headers)
+	if r.status_code == 401:
+		frappe.cache.delete_value(CACHE_KEY)
+		headers["Authorization"] = f"Bearer {access_token()}"
+		r = _post(f"{url}/storage/v1/object/{BUCKET}/{path}", data=data, headers=headers)
+	if r.status_code >= 400:
+		_fail(_("RxPharmily didn't take the photo: {0}").format(_error(r)))
+	return f"{url}/storage/v1/object/public/{BUCKET}/{path}", path
+
+
+def delete_image(path: str) -> None:
+	"""Best effort: a photo whose request didn't go through."""
+	try:
+		url, headers = _base()
+		headers["Authorization"] = f"Bearer {access_token()}"
+		requests.delete(f"{url}/storage/v1/object/{BUCKET}/{path}", headers=headers, timeout=TIMEOUT)
+	except Exception:  # noqa: BLE001 -- an orphaned photo is harmless
+		pass

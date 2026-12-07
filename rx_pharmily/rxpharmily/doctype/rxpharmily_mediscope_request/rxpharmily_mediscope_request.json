@@ -6,7 +6,7 @@
  "engine": "InnoDB",
  "in_create": 1,
  "links": [],
- "modified": "2026-12-04 19:20:00.000000",
+ "modified": "2026-12-07 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "RxPharmily",
  "name": "RxPharmily MediScope Request",
@@ -158,6 +158,13 @@
    "read_only": 1
   },
   {
+   "fieldname": "image_url",
+   "fieldtype": "Attach Image",
+   "label": "Photo",
+   "read_only": 1,
+   "description": "Sent with the request (on RxPharmily)."
+  },
+  {
    "fieldname": "sb_r",
    "fieldtype": "Section Break",
    "label": "Answers"
@@ -242,6 +249,7 @@
   "branch",
   "sb_c",
   "comment",
+  "image_url",
   "sb_r",
   "chosen_facility",
   "responses_html",
@@ -253,5 +261,6 @@
   "last_checked",
   "request_id",
   "chosen_response"
- ]
+ ],
+ "image_field": "image_url"
 }

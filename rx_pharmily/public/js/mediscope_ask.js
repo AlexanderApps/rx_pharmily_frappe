@@ -35,6 +35,7 @@ rx_pharmily.ask_mediscope = function ({ source_doctype, source_name, product, it
 				},
 				{ fieldtype: "Data", fieldname: "product", label: __("Looking For"), reqd: 1, default: lines[0].product, description: __("Name, strength and form, as another pharmacy would search for it.") },
 				{ fieldtype: "Small Text", fieldname: "comment", label: __("Note"), default: note(lines[0]), description: __("Quantity, pack, how soon. Seen by every facility you ask.") },
+				{ fieldtype: "HTML", fieldname: "photo", label: __("Photo") },
 				{ fieldtype: "Section Break" },
 				{ fieldtype: "Datetime", fieldname: "deadline", label: __("Answers By"), default: m.deadline, reqd: 1 },
 				{ fieldtype: "Column Break" },
@@ -55,7 +56,7 @@ rx_pharmily.ask_mediscope = function ({ source_doctype, source_name, product, it
 				frappe
 					.call({
 						method: "rx_pharmily.mediscope_ask.ask",
-						args: { ...v, item: l.item, source_doctype, source_name, branch: m.branch },
+						args: { ...v, item: l.item, source_doctype, source_name, branch: m.branch, image: photo ? photo.value() : null },
 						freeze: true,
 						freeze_message: __("Asking on RxPharmily…"),
 					})
@@ -67,6 +68,8 @@ rx_pharmily.ask_mediscope = function ({ source_doctype, source_name, product, it
 			},
 		});
 		d.show();
+		// a photo of the pack, as the app allows (rx_photo.js)
+		const photo = rx_pharmily.photo_input ? rx_pharmily.photo_input(d.fields_dict.photo.$wrapper[0]) : null;
 	});
 };
 

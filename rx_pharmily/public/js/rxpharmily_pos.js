@@ -463,7 +463,8 @@
 			: `<div class="rxp-muted rxp-small">${esc(__("No answers yet."))}</div>`;
 		return `<div class="rxp-card">
 			<div class="rxp-card-head">
-				<div><b class="rxp-rq-title rxp-inline">${esc(a.product)}</b> <span class="rxp-pill ${STATUS[a.status] || "grey"}">${esc(__(a.status))}</span>
+				${a.image_url ? `<a class="rxp-thumb rxp-ask-thumb" href="${esc(a.image_url)}" target="_blank" rel="noopener" title="${esc(__("View photo"))}"><img src="${esc(a.image_url)}" alt=""></a>` : ""}
+				<div class="rxp-ask-main"><b class="rxp-rq-title rxp-inline">${esc(a.product)}</b> <span class="rxp-pill ${STATUS[a.status] || "grey"}">${esc(__(a.status))}</span>
 					<div class="rxp-small rxp-muted">${esc(a.code || "")}${open && a.deadline ? " · " + esc(__("closes in {0}", [timeLeft(a.deadline.replace(" ", "T"))])) : ""}${a.branch ? " · " + esc(a.branch) : ""}${a.asked_by_name ? " · " + esc(__("asked by {0}", [a.asked_by_name])) : ""}</div>
 					${a.comment ? `<div class="rxp-note">${esc(a.comment)}</div>` : ""}</div>
 				${open ? `<div class="rxp-card-acts"><button type="button" class="rxp-btn rxp-btn-2 rxp-btn-sm" data-act="refresh" data-name="${esc(a.name)}">${esc(__("Refresh"))}</button><button type="button" class="rxp-btn rxp-btn-2 rxp-btn-sm" data-act="close" data-name="${esc(a.name)}">${esc(__("Close"))}</button><button type="button" class="rxp-btn rxp-btn-ghost rxp-btn-sm rxp-bad" data-act="cancel" data-name="${esc(a.name)}">${esc(__("Cancel"))}</button></div>` : ""}
@@ -480,6 +481,7 @@
 			<div class="rxp-form">
 				<label class="rxp-field rxp-full"><span>${esc(__("Looking for"))}</span><input class="rxp-product" placeholder="${esc(__("Name, strength and form, e.g. Insulin Mixtard 30 vial"))}"></label>
 				<label class="rxp-field rxp-full"><span>${esc(__("Note"))}</span><textarea class="rxp-comment" rows="2" placeholder="${esc(__("Quantity, pack, how soon. Every facility you ask sees it."))}"></textarea></label>
+				<div class="rxp-field rxp-full"><span>${esc(__("Photo"))}</span><div class="rxp-photo-in"></div></div>
 				<label class="rxp-field"><span>${esc(__("Answers by"))}</span><input class="rxp-deadline" type="datetime-local" value="${local}"></label>
 				<label class="rxp-field"><span>${esc(__("Ask"))}</span><div class="rxp-seg"><button type="button" data-vis="All" class="active">${esc(__("Every facility"))}</button><button type="button" data-vis="Region">${esc(__("My region"))}</button></div></label>
 				<div class="rxp-full rxp-actions"><button type="button" class="rxp-btn rxp-send">${esc(__("Ask"))}</button></div>
@@ -488,6 +490,7 @@
 		let vis = "All";
 		body().querySelectorAll("[data-vis]").forEach((b) => (b.onclick = () => ((vis = b.dataset.vis), body().querySelectorAll("[data-vis]").forEach((x) => x.classList.toggle("active", x === b)))));
 		$(".rxp-back").onclick = guard(() => showAsked());
+		const photo = window.rx_pharmily && rx_pharmily.photo_input ? rx_pharmily.photo_input($(".rxp-photo-in")) : null;
 		$(".rxp-product").focus();
 		$(".rxp-send").onclick = async (e) => {
 			const product = $(".rxp-product").value.trim();
@@ -500,6 +503,7 @@
 					deadline: $(".rxp-deadline").value ? $(".rxp-deadline").value.replace("T", " ") + ":00" : null,
 					visibility: vis,
 					pos_profile: till(),
+					image: photo ? photo.value() : null,
 				});
 				toast(__("Asked on MediScope"));
 				showAsked();
@@ -718,6 +722,8 @@ html.rx-dark .rxp-fail b { color: #f4f4f5; }
 .rxp-doc { cursor: default; color: #2563eb; background: #eff6ff; border-color: #dbeafe; }
 .rxp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .rxp-inline { display: inline; }
+.rxp-ask-thumb { width: 3.5rem; height: 3.5rem; display: block; }
+.rxp-ask-main { flex: 1; min-width: 0; }
 .rxp-rq-act { display: flex; align-items: flex-start; }
 .rxp-answer { transition: border-color .15s, background .15s; }
 .rxp-answer:hover { border-color: #e5e7eb; background: #fff; }
@@ -740,7 +746,7 @@ html.rx-dark .rxp-fail b { color: #f4f4f5; }
 .rxp-search:focus, .rxp-field input:focus, .rxp-field textarea:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.18); }
 @media (max-width: 640px) {
 	.rxp-bar .rxp-btn { width: 100%; margin-left: 0; }
-	.rxp-card-head { flex-direction: column; gap: .6rem; }
+	.rxp-card-head { flex-wrap: wrap; gap: .6rem .75rem; }
 	.rxp-card-acts { width: 100%; }
 	.rxp-card-acts .rxp-btn { flex: 1; }
 	.rxp-answer { flex-direction: column; gap: .5rem; }
