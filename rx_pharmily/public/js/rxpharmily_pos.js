@@ -196,7 +196,13 @@
 		body().querySelector(".rxp-retry").onclick = () => show(modal.dataset.tab, true);
 	}
 
+	// what's on screen: a load that finishes after you moved on (another tab, a form) doesn't
+	// draw over it
+	let view = 0;
+	const stale = (my) => my !== view;
+
 	function show(tab, fresh) {
+		view++;
 		closePhoto();
 		modal.dataset.tab = tab;
 		modal.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
@@ -240,6 +246,7 @@
 	let reqInput = ""; // the search box, as typed
 
 	async function showRequests(fresh) {
+		const my = view;
 		if (!reqs || fresh) {
 			loading(__("Loading requests…"));
 			try {
@@ -249,8 +256,9 @@
 				counts();
 				badge();
 			} catch (e) {
-				return failed(e);
+				return stale(my) || failed(e);
 			}
+			if (stale(my)) return;
 		}
 		const all = reqs.requests;
 		const have = all.filter((r) => r.match?.in_stock && !r.my_response);
@@ -318,6 +326,7 @@
 	}
 
 	function respondForm(r) {
+		view++;
 		const m = r.match || {};
 		const mine = r.my_response;
 		const places = (o) => (o?.stock || []).map((s) => s.place).join(", ");
@@ -409,16 +418,18 @@
 	const STATUS = { Published: "blue", Fulfilled: "green", Expired: "orange", Closed: "grey", Cancelled: "red", Removed: "red" };
 
 	async function showAsked() {
+		const my = view;
 		loading(__("Loading your requests…"));
 		let rows;
 		try {
 			rows = await call("rx_pharmily.mediscope_ask.mine");
 		} catch (e) {
-			return failed(e);
+			return stale(my) || failed(e);
 		}
 		st.answered = rows.filter((r) => ["Published", "Expired"].includes(r.status) && r.response_count).length;
 		counts();
 		badge();
+		if (stale(my)) return;
 		body().innerHTML = `<div class="rxp-bar"><span class="rxp-muted rxp-small">${esc(__("Answers are fetched every hour. Refresh on a request to check now."))}</span>
 				<button type="button" class="rxp-btn rxp-ask-new">${esc(__("Ask on MediScope"))}</button></div>
 			${rows.length ? rows.map(askCard).join("") : `<div class="rxp-empty">${esc(__("You haven't asked on MediScope yet."))}</div>`}`;
@@ -474,6 +485,7 @@
 	}
 
 	function askForm() {
+		view++;
 		const d = new Date(Date.now() + 3 * 864e5);
 		const pad = (n) => String(n).padStart(2, "0");
 		const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -518,13 +530,15 @@
 	const DOC_ICON = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>`;
 
 	async function showRfqs() {
+		const my = view;
 		loading(__("Loading RxRFQs…"));
 		let rows;
 		try {
 			rows = await call("rx_pharmily.rfqs.list_rfqs", { kind: "open" });
 		} catch (e) {
-			return failed(e);
+			return stale(my) || failed(e);
 		}
+		if (stale(my)) return;
 		body().innerHTML = rows.length
 			? `<div class="rxp-bar"><span class="rxp-muted rxp-small">${esc(__("Quote opens the desk on a new tab, with your item suggested for each line."))}</span></div>
 				<div class="rxp-list">${rows
