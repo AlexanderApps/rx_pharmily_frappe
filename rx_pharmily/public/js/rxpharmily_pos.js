@@ -271,7 +271,7 @@
 			);
 			const el = body().querySelector(".rxp-req-list");
 			el.innerHTML = pick.length
-				? pick.map(reqRow).join("")
+				? `<div class="rxp-list">${pick.map(reqRow).join("")}</div>`
 				: `<div class="rxp-empty">${esc(all.length ? __("Nothing matches.") : __("No open MediScope requests for you right now."))}</div>`;
 			el.querySelectorAll("[data-respond]").forEach((b) => (b.onclick = guard(() => (closePhoto(), respondForm(all.find((r) => r.id === b.dataset.respond))))));
 			el.querySelectorAll("[data-photo]").forEach((b) => (b.onclick = () => showPhoto(all.find((r) => r.id === b.dataset.photo))));
@@ -463,10 +463,10 @@
 			: `<div class="rxp-muted rxp-small">${esc(__("No answers yet."))}</div>`;
 		return `<div class="rxp-card">
 			<div class="rxp-card-head">
-				<div><b>${esc(a.product)}</b> <span class="rxp-pill ${STATUS[a.status] || "grey"}">${esc(__(a.status))}</span>
+				<div><b class="rxp-rq-title rxp-inline">${esc(a.product)}</b> <span class="rxp-pill ${STATUS[a.status] || "grey"}">${esc(__(a.status))}</span>
 					<div class="rxp-small rxp-muted">${esc(a.code || "")}${open && a.deadline ? " · " + esc(__("closes in {0}", [timeLeft(a.deadline.replace(" ", "T"))])) : ""}${a.branch ? " · " + esc(a.branch) : ""}${a.asked_by_name ? " · " + esc(__("asked by {0}", [a.asked_by_name])) : ""}</div>
 					${a.comment ? `<div class="rxp-note">${esc(a.comment)}</div>` : ""}</div>
-				${open ? `<div class="rxp-card-acts"><button type="button" class="rxp-link" data-act="refresh" data-name="${esc(a.name)}">${esc(__("Refresh"))}</button><button type="button" class="rxp-link" data-act="close" data-name="${esc(a.name)}">${esc(__("Close"))}</button><button type="button" class="rxp-link rxp-bad" data-act="cancel" data-name="${esc(a.name)}">${esc(__("Cancel"))}</button></div>` : ""}
+				${open ? `<div class="rxp-card-acts"><button type="button" class="rxp-btn rxp-btn-2 rxp-btn-sm" data-act="refresh" data-name="${esc(a.name)}">${esc(__("Refresh"))}</button><button type="button" class="rxp-btn rxp-btn-2 rxp-btn-sm" data-act="close" data-name="${esc(a.name)}">${esc(__("Close"))}</button><button type="button" class="rxp-btn rxp-btn-ghost rxp-btn-sm rxp-bad" data-act="cancel" data-name="${esc(a.name)}">${esc(__("Cancel"))}</button></div>` : ""}
 			</div>
 			<div class="rxp-answers">${answers}</div>
 		</div>`;
@@ -511,6 +511,8 @@
 	}
 
 	// ---- RxRFQs ------------------------------------------------------------------------------
+	const DOC_ICON = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>`;
+
 	async function showRfqs() {
 		loading(__("Loading RxRFQs…"));
 		let rows;
@@ -521,16 +523,25 @@
 		}
 		body().innerHTML = rows.length
 			? `<div class="rxp-bar"><span class="rxp-muted rxp-small">${esc(__("Quote opens the desk on a new tab, with your item suggested for each line."))}</span></div>
-				<div class="rxp-table rxp-rfq"><div class="rxp-tr rxp-th"><div>${esc(__("RFQ"))}</div><div>${esc(__("From"))}</div><div>${esc(__("Lines"))}</div><div>${esc(__("Closes in"))}</div><div></div></div>
-				${rows
+				<div class="rxp-list">${rows
 					.map(
-						(r) => `<div class="rxp-tr"><div><b>${esc(r.code)}</b>${r.description ? `<div class="rxp-small rxp-muted">${esc(r.description)}</div>` : ""}</div>
-						<div>${esc(r.requester)}</div><div>${r.lines}</div><div>${esc(timeLeft(r.deadline))}</div>
-						<div class="rxp-right">${
+						(r) => `<div class="rxp-rq rxp-rfq">
+						<div class="rxp-thumb rxp-thumb-none rxp-doc">${DOC_ICON}</div>
+						<div class="rxp-rq-body">
+							<div><b class="rxp-rq-title">${esc(r.description || r.code)}</b>
+								<div class="rxp-small rxp-muted">${esc([r.description ? r.code : "", r.requester].filter(Boolean).join(" · "))}</div></div>
+							<div class="rxp-meta">
+								<span class="rxp-tag">${esc(r.lines == 1 ? __("1 line") : __("{0} lines", [r.lines]))}</span>
+								<span class="rxp-tag">${esc(__("Closes in"))} ${esc(timeLeft(r.deadline))}</span>
+								${r.imported ? `<span class="rxp-pill green">${esc(__("Quoted"))}</span>` : ""}
+							</div>
+						</div>
+						<div class="rxp-rq-act">${
 							r.imported
-								? `<button type="button" class="rxp-btn rxp-btn-2" data-open="${esc(r.imported)}">${esc(r.imported)}</button>`
+								? `<button type="button" class="rxp-btn rxp-btn-2" data-open="${esc(r.imported)}" title="${esc(__("Open the quotation"))}">${esc(r.imported)} ↗</button>`
 								: `<button type="button" class="rxp-btn" data-quote="${esc(r.id)}">${esc(__("Quote"))}</button>`
-						}</div></div>`
+						}</div>
+					</div>`
 					)
 					.join("")}</div>`
 			: `<div class="rxp-empty">${esc(__("No open RxRFQs for your facility right now."))}</div>`;
@@ -699,6 +710,47 @@ html.rx-dark .rxp-fail b { color: #f4f4f5; }
 .rxp-sug button:hover { background: #f3f4f6; }
 .rxp-toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); z-index: 10001; background: #16a34a; color: #fff; padding: .6rem 1rem; border-radius: .5rem; font-weight: 500; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .rxp-toast-bad { background: #dc2626; }
+/* cards: one look across the tabs */
+.rxp-list { display: flex; flex-direction: column; gap: .75rem; }
+.rxp-rq, .rxp-card { transition: border-color .15s, box-shadow .15s, transform .15s; }
+.rxp-rq:hover, .rxp-card:hover { border-color: #d1d5db; box-shadow: 0 4px 14px rgba(17,24,39,.06); }
+.rxp-card { padding: 1rem 1.1rem; border-radius: .85rem; }
+.rxp-doc { cursor: default; color: #2563eb; background: #eff6ff; border-color: #dbeafe; }
+.rxp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.rxp-inline { display: inline; }
+.rxp-rq-act { display: flex; align-items: flex-start; }
+.rxp-answer { transition: border-color .15s, background .15s; }
+.rxp-answer:hover { border-color: #e5e7eb; background: #fff; }
+/* buttons, tabs, chips: hover, press, keyboard focus */
+.rxp-btn, .rxp-btn-2, .rxp-chip, .rxp-tabs button, .rxp-seg button, .rxp-link, .rxp-x, .rxp-sug button { transition: background .15s, color .15s, border-color .15s, box-shadow .15s, transform .08s; }
+.rxp-btn:hover:not(:disabled) { background: #1d4ed8; box-shadow: 0 4px 12px rgba(37,99,235,.28); }
+.rxp-btn:active:not(:disabled) { transform: translateY(1px) scale(.98); box-shadow: none; }
+.rxp-btn-2:hover:not(:disabled) { background: #f3f4f6; border-color: #9ca3af; box-shadow: 0 2px 8px rgba(17,24,39,.08); }
+.rxp-btn-ghost { background: transparent; color: #374151; border: 1px solid transparent; }
+.rxp-btn-ghost:hover:not(:disabled) { background: #fef2f2; box-shadow: none; }
+.rxp-btn:focus-visible, .rxp-chip:focus-visible, .rxp-tabs button:focus-visible, .rxp-seg button:focus-visible, .rxp-link:focus-visible, .rxp-x:focus-visible, .rxp-thumb:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.rxp-chip:hover:not(.active) { border-color: #9ca3af; background: #f9fafb; color: #111827; }
+.rxp-tabs button:hover:not(.active) { color: #111827; background: rgba(17,24,39,.04); }
+.rxp-tabs button { border-radius: .5rem .5rem 0 0; }
+.rxp-seg button:hover:not(.active) { color: #111827; background: rgba(255,255,255,.6); }
+.rxp-link { border-radius: .35rem; padding: .15rem .35rem; margin: -.15rem -.35rem; }
+.rxp-link:hover { background: #eff6ff; color: #1d4ed8; }
+.rxp-x { width: 2.1rem; height: 2.1rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
+.rxp-x:hover { background: #f3f4f6; color: #111827; }
+.rxp-search:focus, .rxp-field input:focus, .rxp-field textarea:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.18); }
+@media (max-width: 640px) {
+	.rxp-bar .rxp-btn { width: 100%; margin-left: 0; }
+	.rxp-card-head { flex-direction: column; gap: .6rem; }
+	.rxp-card-acts { width: 100%; }
+	.rxp-card-acts .rxp-btn { flex: 1; }
+	.rxp-answer { flex-direction: column; gap: .5rem; }
+	.rxp-answer .rxp-right { align-items: flex-start; text-align: left; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem; }
+	.rxp-chip { padding: .45rem .7rem; font-size: .85rem; }
+	.rxp-form { padding: .9rem; }
+	.rxp-actions .rxp-btn { width: 100%; }
+	.rxp-title b { font-size: 1rem; }
+	.rxp-head-actions { gap: .5rem; }
+}
 @media (max-width: 900px) { .rxp-tr, .rxp-rfq .rxp-tr { grid-template-columns: 1fr 1fr; } .rxp-th { display: none; } .rxp-form { grid-template-columns: 1fr; } .rxp-ov { padding: 0; } .rxp-modal { border-radius: 0; height: 100%; } }
 html.rx-dark .rxp-side { color: #d1d5db; }
 html.rx-dark .rxp-side:hover { background: #27272a; color: #fff; }
@@ -728,6 +780,17 @@ html.rx-dark .rxp-pill.blue { background: #172554; color: #93c5fd; }
 html.rx-dark .rxp-pill.red { background: #450a0a; color: #fca5a5; }
 html.rx-dark .rxp-pill.grey { background: #27272a; color: #d4d4d8; }
 html.rx-dark .rxp-sent { color: #86efac; }
-html.rx-dark .rxp-tabs button:not(.active) .rxp-count { background: #27272a; color: #d4d4d8; }`;
+html.rx-dark .rxp-tabs button:not(.active) .rxp-count { background: #27272a; color: #d4d4d8; }
+html.rx-dark .rxp-rq:hover, html.rx-dark .rxp-card:hover { border-color: #3f3f46; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+html.rx-dark .rxp-doc { background: #172554; border-color: #1e3a8a; color: #93c5fd; }
+html.rx-dark .rxp-btn-2:hover:not(:disabled) { background: #3f3f46; border-color: #52525b; }
+html.rx-dark .rxp-btn-ghost { background: transparent; color: #e4e4e7; }
+html.rx-dark .rxp-btn-ghost:hover:not(:disabled) { background: #450a0a; }
+html.rx-dark .rxp-chip:hover:not(.active) { border-color: #52525b; background: #27272a; color: #fff; }
+html.rx-dark .rxp-tabs button:hover:not(.active) { color: #fff; background: rgba(255,255,255,.05); }
+html.rx-dark .rxp-seg button:hover:not(.active) { color: #fff; background: rgba(255,255,255,.06); }
+html.rx-dark .rxp-link:hover { background: #172554; color: #93c5fd; }
+html.rx-dark .rxp-x:hover { background: #27272a; color: #fff; }
+html.rx-dark .rxp-answer:hover { background: #18181b; border-color: #3f3f46; }`;
 	document.head.appendChild(css);
 })();
