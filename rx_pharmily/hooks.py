@@ -63,7 +63,7 @@ rx_home_tiles = [
 		"order": 127,
 		"label": "Asked on MediScope",
 		"section": "Sell",
-		"icon": "message-circle-question",
+		"icon": "message-circle-question-mark",
 		"kind": "list",
 		"target": "RxPharmily MediScope Request",
 		"check": "rx_pharmily.mediscope_ask.show_tile",
