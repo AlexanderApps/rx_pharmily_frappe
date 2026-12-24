@@ -33,3 +33,10 @@ from rx_pharmily.mediscope_ask import can_ask
 from rx_pharmily.mediscope_ask import defaults as ask_defaults
 from rx_pharmily.mediscope_ask import mine as my_asks
 from rx_pharmily.mediscope_ask import refresh as ask_refresh
+
+# ---- RxRFQs and awards: into a draft Quotation / Sales Order, the quote sent back (whitelisted) --
+from rx_pharmily.respond import send_quotation
+from rx_pharmily.rfqs import KINDS as RFQ_KINDS
+from rx_pharmily.rfqs import create as rfq_create
+from rx_pharmily.rfqs import list_rfqs
+from rx_pharmily.rfqs import preview as rfq_preview
