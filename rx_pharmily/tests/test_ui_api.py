@@ -1,0 +1,53 @@
+"""rx_pharmily's surface for Rx UI (rx_pharmily.ui_api) stays as recorded: every name there,
+each callable's parameters, and the endpoints rx_ui's pages call still whitelisted.
+
+A failure here means a change rx_ui would feel. If it's intended: bump ui_api.CONTRACT,
+update the record below to match, and raise rx_ui's compat minimum for rx_pharmily.
+bench --site <test-site> run-tests --module rx_pharmily.tests.test_ui_api
+"""
+
+import inspect
+import unittest
+
+import frappe
+
+from rx_pharmily import ui_api
+
+CONTRACT = 1
+# name -> its signature as inspect prints it ("const" for a value)
+RECORD = {
+	'can_respond': "(user: 'str | None' = None) -> 'bool'",
+	'mediscope_badge': "(user: 'str | None' = None) -> 'dict | None'",
+	'mediscope_offer': "(item_code: 'str') -> 'dict'",
+	'mediscope_requests': "() -> 'dict'",
+	'mediscope_respond': "(request_id: 'str', availability: 'str', where: 'str', cost: 'float', comment: 'str | None' = None, item_code: 'str | None' = None, code: 'str | None' = None, product: 'str | None' = None, requester: 'str | None' = None, deadline: 'str | None' = None) -> 'dict'",
+	'state': "() -> 'dict'",
+}
+# called from rx_ui's pages: must stay whitelisted
+ENDPOINTS = {
+	'mediscope_offer',
+	'mediscope_requests',
+	'mediscope_respond',
+	'state',
+}
+
+
+class TestUiApi(unittest.TestCase):
+	def test_contract(self):
+		self.assertEqual(ui_api.CONTRACT, CONTRACT, "ui_api.CONTRACT changed: update the record and rx_ui's compat")
+
+	def test_every_name_and_signature(self):
+		for name, sig in RECORD.items():
+			with self.subTest(name=name):
+				self.assertTrue(hasattr(ui_api, name), f"{name} is gone from rx_pharmily.ui_api")
+				v = getattr(ui_api, name)
+				self.assertEqual("const" if not callable(v) else str(inspect.signature(v)), sig, f"{name} changed shape")
+
+	def test_endpoints_whitelisted(self):
+		for name in ENDPOINTS:
+			with self.subTest(name=name):
+				self.assertIn(getattr(ui_api, name), frappe.whitelisted, f"{name} is no longer callable from rx_ui's pages")
+
+	def test_nothing_new_unrecorded(self):
+		have = {n for n in dir(ui_api) if not n.startswith("_") and n not in ("annotations", "CONTRACT") and not inspect.ismodule(getattr(ui_api, n))}
+		self.assertEqual(have - set(RECORD), set(), "new names in ui_api: record them")
