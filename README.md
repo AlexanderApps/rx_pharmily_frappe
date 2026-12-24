@@ -21,7 +21,8 @@ Connects a pharmacy's ERPNext to RxPharmily (Supabase).
   codes, a few seconds after a price changes, and in full every night. Untick
   "Share with RxPharmily" on an Item to keep it out.
 
-- **In RxPharm Plus** (rx_ui, `/rx/rxpharmily`): MediScope requests to answer, when the app
+- **In RxPharm Plus** (rx_ui, `/rx/rxpharmily`): MediScope requests to answer, and asking
+  (from the page, an Asked for or a Customer Request) with the answers, when the app
   is switched on in Rx Setup Settings → Features and connected. RxPharm Plus uses this app
   only through `rx_pharmily/ui_api.py`; `tests/test_ui_api.py` records every name there and
   its parameters (a breaking change bumps `ui_api.CONTRACT` and Rx UI's minimum).

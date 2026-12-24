@@ -313,11 +313,12 @@ def sync(names: list[str] | None = None) -> int:
 
 @frappe.whitelist()
 def mine(limit: int = 40) -> list[dict]:
-	"""Your requests, open ones first, each with its answers (the POS panel)."""
+	"""Your requests, open ones first, each with its answers and what it was asked from (the
+	POS panel, RxPharm Plus)."""
 	_check()
 	rows = frappe.get_all(
 		ASK,
-		fields=["name", "product", "code", "status", "deadline", "response_count", "comment", "branch", "asked_by", "creation", "chosen_response", "image_url"],
+		fields=["name", "product", "code", "status", "deadline", "response_count", "comment", "branch", "asked_by", "creation", "chosen_response", "image_url", "source_doctype", "source_name", "visibility"],
 		order_by="creation desc",
 		limit=cint(limit) or 40,
 	)

@@ -24,3 +24,12 @@ from rx_pharmily.mediscope import can_respond
 from rx_pharmily.mediscope import offer as mediscope_offer
 from rx_pharmily.mediscope import requests as mediscope_requests
 from rx_pharmily.mediscope import respond as mediscope_respond
+
+# ---- MediScope: asking the other facilities, and their answers (whitelisted) ------------------
+from rx_pharmily.mediscope_ask import act as ask_act
+from rx_pharmily.mediscope_ask import ask as ask_mediscope
+from rx_pharmily.mediscope_ask import badge as asks_badge
+from rx_pharmily.mediscope_ask import can_ask
+from rx_pharmily.mediscope_ask import defaults as ask_defaults
+from rx_pharmily.mediscope_ask import mine as my_asks
+from rx_pharmily.mediscope_ask import refresh as ask_refresh

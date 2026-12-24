@@ -16,18 +16,30 @@ from rx_pharmily import ui_api
 CONTRACT = 1
 # name -> its signature as inspect prints it ("const" for a value)
 RECORD = {
+	'ask_act': "(name: 'str', action: 'str', response_id: 'str | None' = None) -> 'str'",
+	'ask_defaults': "(source_doctype: 'str | None' = None, source_name: 'str | None' = None) -> 'dict'",
+	'ask_mediscope': "(product: 'str', comment: 'str | None' = None, deadline: 'str | None' = None, visibility: 'str' = 'All', item: 'str | None' = None, source_doctype: 'str | None' = None, source_name: 'str | None' = None, branch: 'str | None' = None, pos_profile: 'str | None' = None, image: 'str | None' = None) -> 'str'",
+	'ask_refresh': "(name: 'str') -> 'int'",
+	'asks_badge': "(user: 'str | None' = None) -> 'dict | None'",
+	'can_ask': "(user: 'str | None' = None) -> 'bool'",
 	'can_respond': "(user: 'str | None' = None) -> 'bool'",
 	'mediscope_badge': "(user: 'str | None' = None) -> 'dict | None'",
 	'mediscope_offer': "(item_code: 'str') -> 'dict'",
 	'mediscope_requests': "() -> 'dict'",
 	'mediscope_respond': "(request_id: 'str', availability: 'str', where: 'str', cost: 'float', comment: 'str | None' = None, item_code: 'str | None' = None, code: 'str | None' = None, product: 'str | None' = None, requester: 'str | None' = None, deadline: 'str | None' = None) -> 'dict'",
+	'my_asks': "(limit: 'int' = 40) -> 'list[dict]'",
 	'state': "() -> 'dict'",
 }
 # called from rx_ui's pages: must stay whitelisted
 ENDPOINTS = {
+	'ask_act',
+	'ask_defaults',
+	'ask_mediscope',
+	'ask_refresh',
 	'mediscope_offer',
 	'mediscope_requests',
 	'mediscope_respond',
+	'my_asks',
 	'state',
 }
 
