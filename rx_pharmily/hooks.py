@@ -26,6 +26,8 @@ after_migrate = "rx_pharmily.install.after_migrate"
 
 # a price change is pushed a few seconds later, in the background
 doc_events = {
+	# Rx Setup Settings → Features: the desk's RxPharmily fields follow the switch
+	"Rx Setup Settings": {"on_update": "rx_pharmily.install.on_settings_saved"},
 	"Item Price": {
 		"on_update": "rx_pharmily.sync.on_price_change",
 		"on_trash": "rx_pharmily.sync.on_price_change",

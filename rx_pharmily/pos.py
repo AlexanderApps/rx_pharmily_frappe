@@ -10,13 +10,15 @@ from __future__ import annotations
 import frappe
 from frappe.utils import cint
 
-from rx_pharmily import client, mediscope, mediscope_ask
+from rx_pharmily import client, config, mediscope, mediscope_ask
 
 
 @frappe.whitelist()
 def state() -> dict:
 	"""Connected? Which tabs this person gets, and the counts on them."""
 	s = client.settings()
+	if not config.switched_on():  # switched off in Rx Setup: nothing anywhere
+		return {"connected": s.status == "Connected", "facility": s.get("facility_name"), "answer": False, "ask": False, "rfqs": False, "show": False, "fillable": 0, "answered": 0, "off": True}
 	connected = s.status == "Connected"
 	on = connected and bool(cint(s.get("mediscope_enabled")))
 	out = {

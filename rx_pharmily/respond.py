@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, get_datetime, now_datetime, strip_html_tags
 
-from rx_pharmily import client
+from rx_pharmily import client, config
 
 DOCTYPE = "Quotation"
 
@@ -101,6 +101,8 @@ def send_quotation(name: str) -> dict:
 		frappe.throw(_("This Quotation didn't come from an RxRFQ."))
 	if not doc.get("rx_pharmily_delivery_date"):
 		frappe.throw(_("Set the delivery date (RxPharmily) first."))
+	if not config.switched_on():
+		frappe.throw(_(config.OFF))
 	if client.settings().status != "Connected":
 		frappe.throw(_("Connect to RxPharmily first (RxPharmily Settings)."))
 	try:

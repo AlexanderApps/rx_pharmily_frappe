@@ -28,6 +28,12 @@ Connects a pharmacy's ERPNext to RxPharmily (Supabase).
   only through `rx_pharmily/ui_api.py`; `tests/test_ui_api.py` records every name there and
   its parameters (a breaking change bumps `ui_api.CONTRACT` and Rx UI's minimum).
 
+- **Switched off** in Rx Setup Settings → Features: nothing shows or runs. No buttons on the
+  Quotation and Sales Order lists or the Quotation, no RxRFQ filter, "Share with RxPharmily"
+  and the customer's RxPharmily Facility hidden, no POS panel, Rx Home tiles or RxPharm Plus
+  screen, and no background jobs (prices aren't shared, answers aren't fetched). The
+  connection and every record are kept; switching it on brings it all back.
+
 RxPharmily works without this app; ERPNext keeps working if RxPharmily is down.
 
 ## Documentation

@@ -16,13 +16,15 @@ from __future__ import annotations
 import frappe
 from frappe.utils import cint, flt, now_datetime
 
-from rx_pharmily import client
+from rx_pharmily import client, config
 from rx_pharmily.install import SHARE
 
 BATCH = 1000
 
 
 def _ready():
+	if not config.switched_on():
+		return None  # switched off in Rx Setup: prices aren't shared
 	s = client.settings()
 	return s if (s.status == "Connected" and s.enabled and s.price_list and s.facility_id) else None
 

@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, get_datetime, get_fullname, now_datetime
 
-from rx_pharmily import client
+from rx_pharmily import client, config
 
 ASK = "RxPharmily MediScope Request"
 DEFAULT_ROLES = ("Sales User", "Stock User", "Stock Manager", "Purchase User", "Purchase Manager")
@@ -54,10 +54,12 @@ def can_ask(user: str | None = None) -> bool:
 
 def show_tile(user: str | None = None) -> bool:
 	s = client.settings()
-	return s.status == "Connected" and bool(cint(s.get("mediscope_enabled"))) and can_ask(user)
+	return config.switched_on() and s.status == "Connected" and bool(cint(s.get("mediscope_enabled"))) and can_ask(user)
 
 
 def _check() -> None:
+	if not config.switched_on():
+		frappe.throw(_(config.OFF))
 	if not can_ask():
 		frappe.throw(_("You can't ask on MediScope (RxPharmily Settings → MediScope)."), frappe.PermissionError)
 	s = client.settings()
@@ -347,7 +349,7 @@ def refresh(name: str) -> int:
 def poll() -> None:
 	"""scheduler (hourly): new answers to the open requests."""
 	s = client.settings()
-	if s.status != "Connected" or not cint(s.get("mediscope_enabled")):
+	if not config.switched_on() or s.status != "Connected" or not cint(s.get("mediscope_enabled")):
 		return
 	try:
 		sync()
@@ -381,11 +383,13 @@ def act(name: str, action: str, response_id: str | None = None) -> str:
 
 
 def boot_session(bootinfo) -> None:
-	"""The MediScope buttons on Pings and Customer Requests show only when it's on."""
+	"""The desk's RxPharmily buttons show only when it's switched on (Rx Setup), and the
+	MediScope ones on Pings and Customer Requests only when it's connected too."""
 	try:
-		bootinfo.rx_pharmily_mediscope = show_tile()
+		bootinfo.rx_pharmily_on = config.switched_on()
+		bootinfo.rx_pharmily_mediscope = bootinfo.rx_pharmily_on and show_tile()
 	except Exception:  # noqa: BLE001 -- never break the desk over this
-		bootinfo.rx_pharmily_mediscope = False
+		bootinfo.rx_pharmily_on = bootinfo.rx_pharmily_mediscope = False
 
 
 def badge(user: str | None = None) -> dict | None:
@@ -418,7 +422,7 @@ def show_widget() -> bool:
 	from rx_pharmily import mediscope
 
 	s = client.settings()
-	return s.status == "Connected" and bool(cint(s.get("mediscope_enabled"))) and (mediscope.can_respond() or can_ask())
+	return config.switched_on() and s.status == "Connected" and bool(cint(s.get("mediscope_enabled"))) and (mediscope.can_respond() or can_ask())
 
 
 def widget(ctx) -> dict:

@@ -26,3 +26,20 @@ def key() -> str:
 
 def terms_url() -> str | None:
 	return frappe.conf.get("rx_pharmily_terms_url")
+
+
+def switched_on() -> bool:
+	"""On in Rx Setup Settings → Features (rx_setup), or always where rx_setup isn't installed.
+	Off: no buttons or fields on the desk, nothing on the POS or in RxPharm Plus, no Rx Home
+	tiles, no background jobs (prices aren't shared); the connection and records are kept."""
+	try:
+		from rx_setup.apps import enabled
+	except ImportError:
+		return True
+	try:
+		return bool(enabled("rx_pharmily"))
+	except Exception:  # noqa: BLE001 -- settings unreadable (install, migrate): on
+		return True
+
+
+OFF = "RxPharmily is switched off (Rx Setup Settings → Features)."

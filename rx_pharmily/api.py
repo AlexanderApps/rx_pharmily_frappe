@@ -80,7 +80,9 @@ def _apply(status: dict) -> dict:
 
 def check_request() -> None:
 	"""Scheduler: while waiting, ask RxPharmily whether an admin decided; when
-	connected, notice an unlink done on RxPharmily's side."""
+	connected, notice an unlink done on RxPharmily's side. Not while switched off."""
+	if not config.switched_on():
+		return
 	s = client.settings()
 	if s.status not in ("Waiting for approval", "Connected") or not s.refresh_token:
 		return

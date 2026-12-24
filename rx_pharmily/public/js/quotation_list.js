@@ -3,6 +3,7 @@ frappe.listview_settings["Quotation"] = frappe.listview_settings["Quotation"] ||
 	const prev = s.onload;
 	s.onload = function (list) {
 		if (prev) prev(list);
+		if (!frappe.boot.rx_pharmily_on) return; // switched off in Rx Setup
 		if (frappe.model.can_create("Quotation")) list.page.add_inner_button(__("Get from RxPharmily"), () => rx_pharmily.get_from("open"));
 		// "Quote" on the POS's RxPharmily panel opens this list for one RFQ
 		let want = null;

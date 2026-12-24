@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
-from rx_pharmily import client
+from rx_pharmily import client, config
 
 KINDS = {"open": ("erp_open_rfqs", "Quotation"), "awarded": ("erp_awarded_quotes", "Sales Order")}
 
@@ -55,6 +55,8 @@ def _words(text):
 def _fetch(kind: str) -> list[dict]:
 	if kind not in KINDS:
 		frappe.throw(_("Unknown list."))
+	if not config.switched_on():
+		frappe.throw(_(config.OFF))
 	if client.settings().status != "Connected":
 		frappe.throw(_("Connect to RxPharmily first (RxPharmily Settings)."))
 	return client.rpc(KINDS[kind][0]) or []

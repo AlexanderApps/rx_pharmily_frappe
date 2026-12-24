@@ -1,7 +1,7 @@
 // Quotation: send a submitted quote made from an RxRFQ back to RxPharmily.
 frappe.ui.form.on("Quotation", {
 	refresh(frm) {
-		if (!frm.doc.rx_pharmily_rfq_id || frm.doc.docstatus !== 1) return;
+		if (!frappe.boot.rx_pharmily_on || !frm.doc.rx_pharmily_rfq_id || frm.doc.docstatus !== 1) return;
 		const sent = !!frm.doc.rx_pharmily_sent_on;
 		if (sent) {
 			frm.dashboard.add_comment(

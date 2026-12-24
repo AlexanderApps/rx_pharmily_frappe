@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, now_datetime
 
-from rx_pharmily import client, rfqs
+from rx_pharmily import client, config, rfqs
 
 LOG = "RxPharmily MediScope Response"
 DEFAULT_ROLES = ("Stock User", "Stock Manager")
@@ -40,6 +40,8 @@ def can_respond(user: str | None = None) -> bool:
 
 
 def _check() -> None:
+	if not config.switched_on():
+		frappe.throw(_(config.OFF))
 	if not can_respond():
 		frappe.throw(_("You can't answer MediScope requests (RxPharmily Settings → MediScope)."), frappe.PermissionError)
 	if client.settings().status != "Connected":
@@ -223,7 +225,7 @@ def respond(
 
 def show_tile(user: str | None = None) -> bool:
 	s = client.settings()
-	return s.status == "Connected" and bool(cint(s.get("mediscope_enabled"))) and can_respond(user)
+	return config.switched_on() and s.status == "Connected" and bool(cint(s.get("mediscope_enabled"))) and can_respond(user)
 
 
 def badge(user: str | None = None) -> dict | None:
@@ -235,7 +237,7 @@ def badge(user: str | None = None) -> dict | None:
 def refresh_badge() -> None:
 	"""scheduler (hourly): count the requests you can fill, for the Rx Home badge."""
 	s = client.settings()
-	if s.status != "Connected" or not cint(s.get("mediscope_enabled")):
+	if not config.switched_on() or s.status != "Connected" or not cint(s.get("mediscope_enabled")):
 		return
 	try:
 		rows = client.rpc("erp_open_mediscope") or []

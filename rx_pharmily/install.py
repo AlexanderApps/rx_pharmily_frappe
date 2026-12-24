@@ -105,3 +105,39 @@ def ensure_fields():
 	)
 	for dt in ("Item", "Customer", "Quotation", "Sales Order", "Quotation Item", "Sales Order Item"):
 		frappe.clear_cache(doctype=dt)
+	apply_switch()
+
+
+# what each field is while RxPharmily is switched off in Rx Setup (as made above when on)
+OFF = {
+	("Item", SHARE): {"hidden": 1},
+	("Customer", "rx_pharmily_facility_id"): {"hidden": 1},
+	("Quotation", "rx_pharmily_rfq"): {"in_standard_filter": 0},
+	("Sales Order", "rx_pharmily_rfq"): {"in_standard_filter": 0},
+}
+ON = {
+	("Item", SHARE): {"hidden": 0},
+	("Customer", "rx_pharmily_facility_id"): {"hidden": 0},
+	("Quotation", "rx_pharmily_rfq"): {"in_standard_filter": 1},
+	("Sales Order", "rx_pharmily_rfq"): {"in_standard_filter": 1},
+}
+
+
+def apply_switch() -> None:
+	"""The fields this app shows on the desk follow Rx Setup's switch: off, they're hidden
+	and out of the list filters (their values are kept); on, back as they were."""
+	from rx_pharmily.config import switched_on
+
+	want = ON if switched_on() else OFF
+	for (dt, fieldname), values in want.items():
+		name = frappe.db.get_value("Custom Field", {"dt": dt, "fieldname": fieldname})
+		if not name:
+			continue
+		if any(int(frappe.db.get_value("Custom Field", name, k) or 0) != v for k, v in values.items()):
+			frappe.db.set_value("Custom Field", name, dict(values))  # a copy: set_value adds "modified" to it
+			frappe.clear_cache(doctype=dt)
+
+
+def on_settings_saved(doc, method=None) -> None:
+	"""doc_events: Rx Setup Settings on_update (the Features switch may have changed)."""
+	apply_switch()
