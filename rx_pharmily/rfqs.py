@@ -13,6 +13,7 @@ import re
 
 import frappe
 from frappe import _
+from frappe.contacts.doctype.contact.contact import get_default_contact
 from frappe.utils import flt, getdate, nowdate
 
 from rx_pharmily import client, config
@@ -243,6 +244,7 @@ def preview(kind: str, rfq_id: str) -> dict:
 def _customer(requester: dict) -> str:
 	name = frappe.db.get_value("Customer", {"rx_pharmily_facility_id": requester["facility_id"]}, "name")
 	if name:
+		_fill_contact(name, requester)
 		return name
 	group = frappe.db.get_single_value("Selling Settings", "customer_group") or frappe.db.get_value(
 		"Customer Group", {"is_group": 0}, "name"
@@ -264,6 +266,41 @@ def _customer(requester: dict) -> str:
 	)
 	c.insert()
 	return c.name
+
+
+def _fill_contact(customer: str, requester: dict) -> None:
+	"""Add the email and phone the customer is still missing. RxPharmily only sends them once the
+	facility shows them or its RFQ is awarded to us, often after the customer was made.
+	What's already there is never changed, and a problem here never stops the draft."""
+	email, phone = requester.get("email"), requester.get("phone")
+	if not (email or phone):
+		return
+	messages = len(frappe.local.message_log)
+	frappe.db.savepoint("rx_fill_contact")
+	try:
+		c = frappe.get_doc("Customer", customer)
+		if not c.has_permission("write"):
+			return
+		contact = c.customer_primary_contact or get_default_contact("Customer", customer)
+		if not contact:
+			c.update({"email_id": email, "mobile_no": phone})
+			c.save()  # ERPNext makes the primary contact from these
+			return
+		contact = frappe.get_doc("Contact", contact)
+		add_email, add_phone = email and not contact.email_ids, phone and not contact.phone_nos
+		if not (add_email or add_phone):
+			return
+		if add_email:
+			contact.add_email(email, is_primary=1)
+		if add_phone:
+			contact.add_phone(phone, is_primary_mobile_no=1)
+		contact.save()
+		if c.customer_primary_contact:
+			c.db_set({"email_id": contact.email_id, "mobile_no": contact.mobile_no})
+	except Exception:  # noqa: BLE001 - the draft matters more than the contact
+		frappe.db.rollback(save_point="rx_fill_contact")
+		del frappe.local.message_log[messages:]
+		frappe.log_error(title="RxPharmily: filling in the customer's contact failed")
 
 
 @frappe.whitelist(methods=["POST"])

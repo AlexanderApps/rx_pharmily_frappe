@@ -43,7 +43,8 @@ When a buyer awards you an RFQ:
 1. Open the **Sales Order** list and press **Get from RxPharmily**. It lists the **Awards
    you won** in the last 180 days.
 2. Pick the award, check the lines as above, then **Create Sales Order**. A draft is made
-   for the buyer.
+   for the buyer. If the customer has no email or phone yet, the buyer's are filled in;
+   what you entered yourself is never changed.
 3. Continue as with any Sales Order: delivery, invoice and payment.
 
 ## 3. Price sharing

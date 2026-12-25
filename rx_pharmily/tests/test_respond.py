@@ -77,3 +77,5 @@ class TestSendToRxPharmily(TestGetFromRxPharmily):
 	test_open_rfq_to_quotation = test_award_to_sales_order_uses_the_offered_item = test_remembered_item_ranks_first = (
 		None
 	)
+	test_award_fills_in_missing_contacts = test_award_keeps_contacts_already_there = None
+	test_bad_contact_never_stops_the_sales_order = None

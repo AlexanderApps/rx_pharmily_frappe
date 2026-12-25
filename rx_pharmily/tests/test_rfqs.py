@@ -146,6 +146,45 @@ class TestGetFromRxPharmily(IntegrationTestCase):
 		so = frappe.get_doc("Sales Order", name)
 		self.assertEqual((so.po_no, so.items[0].qty, so.items[0].rate), ("RFQ-2", 10, 135))
 
+	def _quote_then_win(self, email="stores@tema.example", phone="+233200000001"):
+		"""Quote without contacts, then the award that brings them. Returns the customer."""
+		line = {"rfq_item_id": "li-1", "item_code": "_RXQ-AML", "qty": 1, "uom": "Box", "rate": 1}
+		customer = frappe.db.get_value("Quotation", rfqs.create("open", "r-open", [line]), "party_name")
+		self.feed["erp_awarded_quotes"][0]["requester"].update({"email": email, "phone": phone})
+		return customer
+
+	def _win(self):
+		return rfqs.create("awarded", "r-won", rfqs.preview("awarded", "r-won")["lines"])
+
+	def test_award_fills_in_missing_contacts(self):
+		customer = self._quote_then_win()
+		self.assertFalse(frappe.db.get_value("Customer", customer, "customer_primary_contact"))
+		so = frappe.get_doc("Sales Order", self._win())
+		c = frappe.get_doc("Customer", customer)
+		self.assertEqual((so.customer, c.email_id, c.mobile_no), (customer, "stores@tema.example", "+233200000001"))
+		contact = frappe.get_doc("Contact", c.customer_primary_contact)
+		self.assertEqual((contact.email_id, contact.mobile_no), (c.email_id, c.mobile_no))
+
+	def test_award_keeps_contacts_already_there(self):
+		customer = self._quote_then_win()
+		c = frappe.get_doc("Customer", customer)
+		c.email_id = "ama@tema.example"
+		c.save()
+		self._win()
+		c.reload()  # the email is kept, only the phone was missing
+		self.assertEqual((c.email_id, c.mobile_no), ("ama@tema.example", "+233200000001"))
+		self.assertEqual(
+			frappe.db.count(
+				"Dynamic Link", {"link_doctype": "Customer", "link_name": customer, "parenttype": "Contact"}
+			),
+			1,
+		)
+
+	def test_bad_contact_never_stops_the_sales_order(self):
+		customer = self._quote_then_win(email="not an email")
+		self.assertTrue(self._win())
+		self.assertFalse(frappe.db.get_value("Customer", customer, "customer_primary_contact"))
+
 	def test_remembered_item_ranks_first(self):
 		rfqs.create(
 			"open", "r-open", [{"rfq_item_id": "li-1", "item_code": "_RXQ-AML5", "qty": 1, "uom": "Nos", "rate": 1}]

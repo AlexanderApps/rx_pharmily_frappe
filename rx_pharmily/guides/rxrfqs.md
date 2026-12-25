@@ -34,4 +34,7 @@ the line instead.
 **Sales Order list → Get from RxPharmily**: awards you won in the last 180 days. Pick one,
 check the lines, **Create Sales Order**. Then deliver, invoice and collect as usual.
 
+A buyer who hides their email or phone shares them once you win, so a missing one is filled in on
+the Customer then. What you entered yourself is never changed.
+
 Getting an RFQ or award never changes anything on RxPharmily: only **Send** does.
