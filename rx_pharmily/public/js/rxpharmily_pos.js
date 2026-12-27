@@ -10,6 +10,8 @@
 	window.__rx_pharmily_pos_loaded = true;
 
 	const __ = (s, a) => (window.__ ? window.__(s, a) : s.replace(/\{(\d+)\}/g, (_, i) => a?.[i] ?? ""));
+	// a kit icon for a button (buttons keep their icons)
+	const ico = (n) => (window.rxModal ? window.rxModal.icon(n) : "");
 	const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 	const store = (name) => document.querySelector("#app")?.__vue_app__?.config.globalProperties.$pinia?._s.get(name);
 	const till = () => store("posShift")?.profileName || null;
@@ -321,7 +323,7 @@
 				<div class="rxp-rq-you">${you}</div>
 				${sent}
 			</div>
-			<div class="rxp-rq-act"><button type="button" class="rxp-btn ${r.my_response ? "rxp-btn-2" : ""}" data-respond="${esc(r.id)}">${esc(r.my_response ? __("Update") : __("Respond"))}</button></div>
+			<div class="rxp-rq-act"><button type="button" class="rxp-btn ${r.my_response ? "rxp-btn-2" : ""}" data-respond="${esc(r.id)}">${ico(r.my_response ? "check" : "share")}<span>${esc(r.my_response ? __("Update") : __("Respond"))}</span></button></div>
 		</div>`;
 	}
 
@@ -345,7 +347,7 @@
 				<label class="rxp-field"><span>${esc(__("Cost"))} (${esc(reqs.currency)})</span><input class="rxp-cost" type="number" min="0" step="0.01" value="${esc(mine ? mine.cost : m.price || "")}"></label>
 				<label class="rxp-field rxp-full"><span>${esc(__("Where"))}</span><input class="rxp-where" value="${esc(mine ? mine.facility_where_available : places(m))}"><small class="rxp-muted">${esc(__("Branches they can get it from. Quantities aren't sent."))}</small></label>
 				<label class="rxp-field rxp-full"><span>${esc(__("Comment"))}</span><textarea class="rxp-comment" rows="2">${esc(mine ? (mine.comment || "").replace(/\n?Sent from ERPNext.*$/s, "") : note(m))}</textarea></label>
-				<div class="rxp-full rxp-actions"><button type="button" class="rxp-btn rxp-send">${esc(mine ? __("Update Response") : __("Send Response"))}</button></div>
+				<div class="rxp-full rxp-actions"><button type="button" class="rxp-btn rxp-send">${ico("share")}<span>${esc(mine ? __("Update Response") : __("Send Response"))}</span></button></div>
 			</div>`;
 		const $ = (s) => body().querySelector(s);
 		let av = mine ? mine.availability : m.in_stock === false ? "partial" : "full";
@@ -431,7 +433,7 @@
 		badge();
 		if (stale(my)) return;
 		body().innerHTML = `<div class="rxp-bar"><span class="rxp-muted rxp-small">${esc(__("Answers are fetched every hour. Refresh on a request to check now."))}</span>
-				<button type="button" class="rxp-btn rxp-ask-new">${esc(__("Ask on MediScope"))}</button></div>
+				<button type="button" class="rxp-btn rxp-ask-new">${ico("megaphone")}<span>${esc(__("Ask on MediScope"))}</span></button></div>
 			${rows.length ? rows.map(askCard).join("") : `<div class="rxp-empty">${esc(__("You haven't asked on MediScope yet."))}</div>`}`;
 		body().querySelector(".rxp-ask-new").onclick = guard(() => (closePhoto(), askForm()));
 		// a request's photo: the same viewer as the Requests tab
@@ -474,7 +476,7 @@
 							<div class="rxp-small">${esc(__(x.availability))} · ${esc(x.facility_where_available || "")}${x.address ? ` · <span class="rxp-muted">${esc(x.address)}</span>` : ""}</div>
 							${x.comment ? `<div class="rxp-small rxp-muted rxp-pre">${esc(x.comment)}</div>` : ""}</div>
 						<div class="rxp-right"><b>${money(x.cost, x.currency)}</b>${x.phone ? `<a class="rxp-small" href="tel:${esc(x.phone)}">${esc(x.phone)}</a>` : ""}
-							${open ? `<button type="button" class="rxp-btn rxp-btn-sm" data-act="fulfil" data-name="${esc(a.name)}" data-response="${esc(x.response_id)}">${esc(__("Went with this"))}</button>` : ""}</div>
+							${open ? `<button type="button" class="rxp-btn rxp-btn-sm" data-act="fulfil" data-name="${esc(a.name)}" data-response="${esc(x.response_id)}">${ico("check")}<span>${esc(__("Went with this"))}</span></button>` : ""}</div>
 					</div>`
 					)
 					.join("")
@@ -485,8 +487,8 @@
 				<div class="rxp-ask-main"><b class="rxp-rq-title rxp-inline">${esc(a.product)}</b> <span class="rxp-pill ${STATUS[a.status] || "grey"}">${esc(__(a.status))}</span>
 					<div class="rxp-small rxp-muted">${esc(a.code || "")}${open && a.deadline ? " · " + esc(__("closes in {0}", [timeLeft(a.deadline.replace(" ", "T"))])) : ""}${a.branch ? " · " + esc(a.branch) : ""}${a.asked_by_name ? " · " + esc(__("asked by {0}", [a.asked_by_name])) : ""}</div>
 					${a.comment ? `<div class="rxp-note">${esc(a.comment)}</div>` : ""}</div>
-				${open ? `<div class="rxp-card-acts"><button type="button" class="rxp-btn rxp-btn-2 rxp-btn-sm" data-act="refresh" data-name="${esc(a.name)}">${esc(__("Refresh"))}</button><button type="button" class="rxp-btn rxp-btn-2 rxp-btn-sm" data-act="close" data-name="${esc(a.name)}">${esc(__("Close"))}</button><button type="button" class="rxp-btn rxp-btn-ghost rxp-btn-sm rxp-bad" data-act="cancel" data-name="${esc(a.name)}">${esc(__("Cancel"))}</button></div>` : ""}
 			</div>
+			${open ? `<div class="rxp-card-acts"><button type="button" class="rxp-btn rxp-btn-ghost rxp-btn-sm rxp-bad" data-act="cancel" data-name="${esc(a.name)}">${ico("trash")}<span>${esc(__("Cancel"))}</span></button><button type="button" class="rxp-btn rxp-btn-2 rxp-btn-sm" data-act="close" data-name="${esc(a.name)}">${ico("check")}<span>${esc(__("Close"))}</span></button><button type="button" class="rxp-btn rxp-btn-2 rxp-btn-sm" data-act="refresh" data-name="${esc(a.name)}">${ico("refresh")}<span>${esc(__("Refresh"))}</span></button></div>` : ""}
 			<div class="rxp-answers">${answers}</div>
 		</div>`;
 	}
@@ -503,7 +505,7 @@
 				<div class="rxp-field rxp-full"><span>${esc(__("Photo"))}</span><div class="rxp-photo-in"></div></div>
 				<label class="rxp-field"><span>${esc(__("Answers by"))}</span><input class="rxp-deadline" type="datetime-local" value="${local}"></label>
 				<label class="rxp-field"><span>${esc(__("Ask"))}</span><div class="rxp-seg"><button type="button" data-vis="All" class="active">${esc(__("Every facility"))}</button><button type="button" data-vis="Region">${esc(__("My region"))}</button></div></label>
-				<div class="rxp-full rxp-actions"><button type="button" class="rxp-btn rxp-send">${esc(__("Ask"))}</button></div>
+				<div class="rxp-full rxp-actions"><button type="button" class="rxp-btn rxp-send">${ico("megaphone")}<span>${esc(__("Ask"))}</span></button></div>
 			</div>`;
 		const $ = (s) => body().querySelector(s);
 		let vis = "All";
@@ -547,7 +549,7 @@
 		}
 		if (stale(my)) return;
 		body().innerHTML = rows.length
-			? `<div class="rxp-bar"><span class="rxp-muted rxp-small">${esc(__("Quote opens the desk on a new tab, with your item suggested for each line."))}</span></div>
+			? `<div class="rxp-bar"><span class="rxp-muted rxp-small">${esc(window.rx_pos?.plus ? __("Quote opens RxPharm Plus on a new tab, at the RFQ's review, with your item suggested for each line.") : __("Quote opens the desk on a new tab, with your item suggested for each line."))}</span></div>
 				<div class="rxp-list">${rows
 					.map(
 						(r) => `<div class="rxp-rq rxp-rfq">
@@ -563,8 +565,8 @@
 						</div>
 						<div class="rxp-rq-act">${
 							r.imported
-								? `<button type="button" class="rxp-btn rxp-btn-2" data-open="${esc(r.imported)}" title="${esc(__("Open the quotation"))}">${esc(r.imported)} ↗</button>`
-								: `<button type="button" class="rxp-btn" data-quote="${esc(r.id)}">${esc(__("Quote"))}</button>`
+								? `<button type="button" class="rxp-btn rxp-btn-2" data-open="${esc(r.imported)}" title="${esc(__("Open the quotation"))}">${ico("clipboard")}<span>${esc(r.imported)} ↗</span></button>`
+								: `<button type="button" class="rxp-btn" data-quote="${esc(r.id)}">${ico("plus")}<span>${esc(__("Quote"))}</span></button>`
 						}</div>
 					</div>`
 					)
@@ -654,7 +656,8 @@ html.rx-dark .rxp-kit { --rxp-well: #151515; }
 .rxp-rq { display: flex; gap: 1rem; padding: 1rem 1.1rem; }
 .rxp-card { padding: 1rem 1.1rem; }
 .rxp-card-head { display: flex; justify-content: space-between; gap: 1rem; }
-.rxp-card-acts { display: flex; gap: .75rem; align-items: flex-start; }
+/* a card's actions: their own row under the note, on the right (the note keeps the card's width) */
+.rxp-card-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .7rem; }
 .rxp-thumb { flex: none; width: 4.25rem; height: 4.25rem; padding: 0; border: 1px solid var(--rx-m-border); border-radius: var(--rx-m-radius-ctl); overflow: hidden; background: var(--rx-m-gray-bg); cursor: zoom-in; }
 .rxp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
 .rxp-thumb:hover img { transform: scale(1.06); }
@@ -715,6 +718,8 @@ html.rx-dark .rxp-kit { --rxp-well: #151515; }
 .rxp-btn-ghost { background: transparent; color: var(--rx-m-red); border-color: transparent; }
 .rxp-btn-ghost:hover:not(:disabled) { background: var(--rx-m-red-bg); border-color: transparent; }
 .rxp-btn-sm { height: 30px; padding: 0 10px; font-size: 12.5px; }
+.rxp-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.rxp-btn-sm svg { width: 14px; height: 14px; }
 .rxp-link { border: 0; background: none; color: var(--rx-m-accent); font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px; padding: .15rem .35rem; margin: -.15rem -.35rem; }
 .rxp-link:hover { background: var(--rx-m-blue-bg); }
 .rxp-back { margin-bottom: .9rem; }
@@ -755,8 +760,6 @@ html.rx-dark .rxp-kit { --rxp-well: #151515; }
 	.rxp-rq-act .rxp-btn { width: 100%; }
 	.rxp-bar .rxp-btn { width: 100%; margin-left: 0; }
 	.rxp-card-head { flex-wrap: wrap; gap: .6rem .75rem; }
-	.rxp-card-acts { width: 100%; }
-	.rxp-card-acts .rxp-btn { flex: 1; }
 	.rxp-answer { flex-direction: column; gap: .5rem; }
 	.rxp-answer .rxp-right { text-align: left; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem; }
 	.rxp-form { padding: .9rem; }
