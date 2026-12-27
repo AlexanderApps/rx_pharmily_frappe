@@ -570,14 +570,20 @@
 					)
 					.join("")}</div>`
 			: `<div class="rxp-empty">${esc(__("No open RxRFQs for your facility right now."))}</div>`;
+		// RxPharm Plus when it's installed (its RxRFQs tab opens this RFQ's review; its quote page),
+		// else the desk (the quotation list picks the RFQ up from localStorage)
+		const plus = window.rx_pos?.plus;
 		body().querySelectorAll("[data-quote]").forEach(
 			(b) =>
 				(b.onclick = () => {
+					if (plus) return window.open(`${plus}/rxpharmily?tab=rfqs&rfq=${encodeURIComponent(b.dataset.quote)}`, "_blank");
 					localStorage.setItem("rx_pharmily_quote", JSON.stringify({ id: b.dataset.quote, at: Date.now() }));
 					window.open("/app/quotation", "_blank");
 				})
 		);
-		body().querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => window.open(`/app/quotation/${encodeURIComponent(b.dataset.open)}`, "_blank")));
+		body().querySelectorAll("[data-open]").forEach(
+			(b) => (b.onclick = () => window.open(plus ? `${plus}/quotes/${encodeURIComponent(b.dataset.open)}` : `/app/quotation/${encodeURIComponent(b.dataset.open)}`, "_blank"))
+		);
 	}
 
 	// ---- start ---------------------------------------------------------------------------
