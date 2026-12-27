@@ -570,7 +570,8 @@
 					)
 					.join("")}</div>`
 			: `<div class="rxp-empty">${esc(__("No open RxRFQs for your facility right now."))}</div>`;
-		// RxPharm Plus when it's installed (its RxRFQs tab opens this RFQ's review; its quote page),
+		// RxPharm Plus when it's installed (its RxRFQs tab opens this RFQ's review; the ERPNext Quotation's form,
+		// /f/quotation: not /quotes, which is Rx Quotation Import),
 		// else the desk (the quotation list picks the RFQ up from localStorage)
 		const plus = window.rx_pos?.plus;
 		body().querySelectorAll("[data-quote]").forEach(
@@ -582,7 +583,7 @@
 				})
 		);
 		body().querySelectorAll("[data-open]").forEach(
-			(b) => (b.onclick = () => window.open(plus ? `${plus}/quotes/${encodeURIComponent(b.dataset.open)}` : `/app/quotation/${encodeURIComponent(b.dataset.open)}`, "_blank"))
+			(b) => (b.onclick = () => window.open(plus ? `${plus}/f/quotation/${encodeURIComponent(b.dataset.open)}` : `/app/quotation/${encodeURIComponent(b.dataset.open)}`, "_blank"))
 		);
 	}
 
