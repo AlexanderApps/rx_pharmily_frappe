@@ -6,8 +6,9 @@ notice. A change here that breaks a caller (a name gone or renamed, a parameter 
 reordered, an endpoint no longer whitelisted) bumps CONTRACT, and rx_ui's compat check names
 the version it needs. tests/test_ui_api.py records every name and signature.
 
-Connecting, price sharing and the settings stay on the desk (RxPharmily Settings). The
-rules (who may answer or ask, what is sent) stay where they are.
+Connecting stays on the desk (RxPharmily Settings: the emailed code, the token). Its other
+sections (prices, MediScope) are also in RxPharm Plus's Settings (settings_ui). The rules
+(who may answer or ask, what is sent) stay where they are.
 """
 
 from __future__ import annotations
@@ -17,6 +18,15 @@ CONTRACT = 1
 
 # ---- connected? who gets what (the POS panel's own answer) --------------------------------
 from rx_pharmily.pos import state
+
+# ---- switched on in Rx Setup? --------------------------------------------------------------
+from rx_pharmily.config import switched_on
+
+# ---- RxPharmily Settings in RxPharm Plus's Settings (connecting stays on the desk) ------------
+from rx_pharmily.settings_ui import DESK as SETTINGS_DESK
+from rx_pharmily.settings_ui import SECTIONS as SETTINGS_SECTIONS
+from rx_pharmily.settings_ui import SETTINGS as SETTINGS_DOCTYPE
+from rx_pharmily.settings_ui import connection as settings_connection
 
 # ---- MediScope: answering other facilities' requests (whitelisted) ---------------------------
 from rx_pharmily.mediscope import badge as mediscope_badge

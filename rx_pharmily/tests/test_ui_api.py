@@ -34,6 +34,11 @@ RECORD = {
 	'rfq_preview': "(kind: 'str', rfq_id: 'str') -> 'dict'",
 	'send_quotation': "(name: 'str') -> 'dict'",
 	'state': "() -> 'dict'",
+	'SETTINGS_DESK': 'const',
+	'SETTINGS_DOCTYPE': 'const',
+	'SETTINGS_SECTIONS': 'const',
+	'settings_connection': "() -> 'dict'",
+	'switched_on': '() -> bool',
 }
 # called from rx_ui's pages: must stay whitelisted
 ENDPOINTS = {
