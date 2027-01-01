@@ -110,6 +110,17 @@ class TestSendRFQ(IntegrationTestCase):
 		doc = self._rfq(submit=False)
 		self.assertEqual(doc.suppliers[0].send_email, 0)
 
+	def test_before_migrate_says_so_instead_of_failing(self):
+		doc = self._rfq()
+		with patch.object(rs, "ready", return_value=False):
+			self.assertEqual(rs.status(doc.name), {"needs_migrate": True})
+			with self.assertRaisesRegex(frappe.ValidationError, "bench migrate"):
+				rs.defaults(doc.name)
+			from rx_pharmily import rfq_responses
+
+			self.assertEqual(rfq_responses.responses(doc.name), {})
+		self.assertTrue(rs.ready())
+
 	# ---- who -------------------------------------------------------------------------------
 
 	def test_who_can_send(self):

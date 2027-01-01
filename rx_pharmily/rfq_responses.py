@@ -253,7 +253,9 @@ def poll() -> None:
 	still waiting (rfq_formulary)."""
 	from rx_pharmily import rfq_formulary
 
-	if not config.switched_on() or client.settings().status != "Connected":
+	from rx_pharmily.rfq_send import ready
+
+	if not config.switched_on() or client.settings().status != "Connected" or not ready():
 		return
 	for step, needed in ((sync, _watched), (rfq_formulary.sync, rfq_formulary._waiting)):
 		if not needed():
@@ -273,6 +275,10 @@ def refresh(name: str) -> dict:
 	frappe.get_doc(RFQ, name).check_permission("read")
 	if not config.switched_on():
 		frappe.throw(_(config.OFF))
+	from rx_pharmily.rfq_send import MIGRATE, ready
+
+	if not ready():
+		frappe.throw(_(MIGRATE))
 	if client.settings().status != "Connected":
 		frappe.throw(_("Connect to RxPharmily first (RxPharmily Settings)."))
 	from rx_pharmily import rfq_formulary
@@ -287,7 +293,9 @@ def responses(name: str) -> dict:
 	"""The responses section: what's here already (no call to RxPharmily)."""
 	rfq = frappe.get_doc(RFQ, name)
 	rfq.check_permission("read")
-	if not config.switched_on():
+	from rx_pharmily.rfq_send import ready
+
+	if not config.switched_on() or not ready():
 		return {}
 	out = []
 	for r in frappe.get_all(RESPONSE, {"request_for_quotation": name}, ["*"], order_by="grand_total asc, submitted_at asc"):

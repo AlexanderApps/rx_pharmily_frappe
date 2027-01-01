@@ -48,9 +48,25 @@ def can_send(user: str | None = None) -> bool:
 	return bool(_roles(user) & (sender_roles() | {"System Manager"}))
 
 
+MIGRATE = "RxPharmily's fields for RFQs are missing: run bench migrate for this site."
+
+
+def ready() -> bool:
+	"""The fields and doctypes this feature needs are on the site (bench migrate makes them).
+	Until then the RFQ shows a note instead of failing on a missing column."""
+	return bool(
+		frappe.get_meta(RFQ_ITEM).has_field("rx_pharmily_rfq_item_id")
+		and frappe.get_meta(RFQ).has_field("rx_pharmily_awarded_response")
+		and frappe.get_meta("Supplier").has_field("rx_pharmily_facility_id")
+		and frappe.db.table_exists("RxRFQ Response")
+	)
+
+
 def _check() -> None:
 	if not config.switched_on():
 		frappe.throw(_(config.OFF))
+	if not ready():
+		frappe.throw(_(MIGRATE))
 	if not can_send():
 		frappe.throw(_("You can't send RxRFQs (RxPharmily Settings → Sending RxRFQs)."), frappe.PermissionError)
 	if client.settings().status != "Connected":
@@ -64,6 +80,8 @@ def status(name: str) -> dict:
 	doc.check_permission("read")
 	if not config.switched_on():
 		return {}
+	if not ready():
+		return {"needs_migrate": True}
 	s = client.settings()
 	return {
 		"can_send": config.switched_on() and s.status == "Connected" and can_send() and doc.docstatus == 1,

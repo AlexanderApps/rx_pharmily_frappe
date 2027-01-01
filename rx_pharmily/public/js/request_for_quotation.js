@@ -312,6 +312,7 @@ frappe.ui.form.on("Request for Quotation", {
 		if (frm.doc.docstatus !== 1) return;
 		frappe.call({ method: "rx_pharmily.rfq_send.status", args: { name: frm.doc.name } }).then(({ message: s }) => {
 			if (!s) return;
+			if (s.needs_migrate) return frm.dashboard.add_indicator(__("RxPharmily: run bench migrate for this site to send RFQs"), "red");
 			if (s.code) frm.dashboard.add_indicator(`${__("RxPharmily")}: ${s.code} (${__(s.status || "")})`, s.status === "Cancelled" ? "gray" : "blue");
 			if (s.can_send && s.sendable) frm.add_custom_button(__(s.code ? "Send Again" : "Send to RxPharmily"), () => rx_pharmily.send_rfq(frm), __("RxPharmily"));
 			if (s.can_send && s.code) rx_pharmily.rfq_actions(frm, s.status);
