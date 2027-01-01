@@ -1,0 +1,58 @@
+{
+ "actions": [],
+ "creation": "2027-01-01 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "cost_type",
+  "description",
+  "amount",
+  "required"
+ ],
+ "fields": [
+  {
+   "read_only": 1,
+   "fieldname": "cost_type",
+   "fieldtype": "Data",
+   "label": "Type",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "read_only": 1,
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "label": "Description",
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "read_only": 1,
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "read_only": 1,
+   "fieldname": "required",
+   "fieldtype": "Check",
+   "label": "Required",
+   "in_list_view": 1,
+   "columns": 2
+  }
+ ],
+ "links": [],
+ "modified": "2027-01-01 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "RxPharmily",
+ "name": "RxRFQ Response Cost",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

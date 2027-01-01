@@ -163,6 +163,87 @@ rx_pharmily.send_rfq = function (frm) {
 	});
 };
 
+// The responses on RxPharmily (rfq_responses.py): one row per facility, cheapest first; click to
+// see its lines, with the lowest rate per line in green.
+rx_pharmily.rfq_responses = function (frm) {
+	const field = frm.get_field("rx_pharmily_responses_html");
+	if (!field || !frm.doc.rx_pharmily_rxrfq_code) return;
+	const esc = frappe.utils.escape_html;
+	const money = (v, c) => format_currency(v || 0, c || frm.doc.currency || frappe.defaults.get_default("currency"));
+	const date = (v) => (v ? frappe.datetime.str_to_user(v) : "—");
+	const pill = { Submitted: "blue", "Under Review": "yellow", Accepted: "green", Rejected: "red", Withdrawn: "gray" };
+	frappe.call({ method: "rx_pharmily.rfq_responses.responses", args: { name: frm.doc.name } }).then(({ message: m }) => {
+		if (!m) return;
+		const rows = m.responses || [];
+		const checked = m.last_checked ? __("Checked {0}", [frappe.datetime.prettyDate(m.last_checked)]) : __("Not checked yet");
+		let html = `<div class="rxr" style="margin-bottom:8px">
+			<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+				<span class="text-muted small">${rows.length ? __("{0} response(s)", [rows.length]) : __("No responses yet")} · ${esc(checked)}</span>
+				<button class="btn btn-xs btn-default rxr-refresh">${frappe.utils.icon("refresh", "xs")} ${__("Refresh")}</button>
+			</div>`;
+		if (rows.length) {
+			html += `<table class="table table-bordered" style="margin:0"><thead><tr>
+				<th>${__("Facility")}</th><th class="text-right">${__("Total")}</th><th>${__("Valid Until")}</th><th>${__("Delivery By")}</th>
+				<th>${__("Lines")}</th><th>${__("Status")}</th><th>${__("Supplier Quotation")}</th></tr></thead><tbody>`;
+			rows.forEach((r, i) => {
+				const sq = r.supplier_quotation
+					? `<a href="/app/supplier-quotation/${encodeURIComponent(r.supplier_quotation)}">${esc(r.supplier_quotation)}</a>${r.changed_on_rxpharmily ? ` <span class="indicator-pill yellow">${__("changed")}</span>` : ""}`
+					: m.can_act && r.status !== "Withdrawn"
+					? `<button class="btn btn-xs btn-default rxr-make" data-name="${esc(r.name)}">${frappe.utils.icon("add", "xs")} ${__("Make")}</button>`
+					: "—";
+				html += `<tr class="rxr-row" data-i="${i}" style="cursor:pointer">
+					<td><a href="/app/rxrfq-response/${encodeURIComponent(r.name)}">${esc(r.facility_name)}</a>${i === 0 && r.status !== "Withdrawn" ? ` <span class="indicator-pill green">${__("lowest total")}</span>` : ""}</td>
+					<td class="text-right" style="white-space:nowrap">${money(r.grand_total, r.currency)}</td><td style="white-space:nowrap">${date(r.quote_valid_until)}</td><td style="white-space:nowrap">${date(r.estimated_delivery_date)}</td>
+					<td>${r.lines_quoted} / ${r.lines_asked}</td><td><span class="indicator-pill ${pill[r.status] || "gray"}">${__(r.status)}</span></td><td>${sq}</td></tr>
+					<tr class="rxr-detail" data-i="${i}" style="display:none"><td colspan="7" style="background:var(--subtle-fg)">${rx_pharmily.rfq_response_detail(r, money)}</td></tr>`;
+			});
+			html += "</tbody></table>";
+		}
+		html += "</div>";
+		field.$wrapper.html(html);
+		field.$wrapper.find(".rxr-refresh").on("click", () =>
+			frappe.call({ method: "rx_pharmily.rfq_responses.refresh", args: { name: frm.doc.name }, freeze: true, freeze_message: __("Checking RxPharmily...") }).then(
+				({ message: n }) => {
+					frappe.show_alert({ message: n ? __("{0} new response(s)", [n]) : __("Up to date"), indicator: n ? "green" : "blue" });
+					frm.reload_doc();
+				}
+			)
+		);
+		field.$wrapper.find(".rxr-row").on("click", function (e) {
+			if ($(e.target).closest("a,button").length) return;
+			field.$wrapper.find(`.rxr-detail[data-i="${this.dataset.i}"]`).toggle();
+		});
+		field.$wrapper.find(".rxr-make").on("click", function () {
+			frappe.call({ method: "rx_pharmily.rfq_responses.make_supplier_quotation", args: { response: this.dataset.name }, freeze: true }).then(
+				({ message: sq }) => sq && frappe.set_route("Form", "Supplier Quotation", sq)
+			);
+		});
+	});
+};
+
+rx_pharmily.rfq_response_detail = function (r, money) {
+	const esc = frappe.utils.escape_html;
+	let h = `<table class="table table-condensed" style="margin:0;background:var(--card-bg)"><thead><tr><th>${__("Item")}</th><th class="text-right">${__("Qty")}</th>
+		<th class="text-right">${__("Rate")}</th><th class="text-right">${__("Amount")}</th><th>${__("Note")}</th></tr></thead><tbody>`;
+	r.lines.forEach((l) => {
+		const note = [l.offered_alternative ? `<span class="indicator-pill yellow">${__("alternative")}</span> ${esc(l.alternative || "")}` : "", esc(l.comment || "")]
+			.filter(Boolean)
+			.join(" ");
+		h += `<tr><td>${esc(l.item_name || l.product_name || l.item_code || "")}</td><td class="text-right">${+l.qty} ${esc(l.uom || "")}</td>
+			<td class="text-right" style="${l.is_lowest ? "color:var(--green-600);font-weight:600" : ""}">${money(l.rate, r.currency)}</td>
+			<td class="text-right">${money(l.amount, r.currency)}</td><td>${note}</td></tr>`;
+	});
+	h += "</tbody></table>";
+	const extra = r.costs.map((c) => `${esc(c.cost_type)}: ${esc(c.description || "")} ${money(c.amount, r.currency)}${c.required ? "" : ` (${__("optional")})`}`);
+	const more = [
+		extra.length ? `<b>${__("Extra costs")}</b>: ${extra.join("; ")}` : "",
+		r.payment_terms ? `<b>${__("Payment")}</b>: ${esc(r.payment_terms)}` : "",
+		r.comment ? `<b>${__("Their note")}</b>: ${esc(r.comment)}` : "",
+		r.facility_phone || r.facility_email ? `<b>${__("Contact")}</b>: ${esc([r.facility_phone, r.facility_email].filter(Boolean).join(", "))}` : "",
+	].filter(Boolean);
+	return h + (more.length ? `<div class="small" style="margin-top:6px">${more.join("<br>")}</div>` : "");
+};
+
 frappe.ui.form.on("Request for Quotation", {
 	refresh(frm) {
 		if (frm.doc.docstatus !== 1) return;
@@ -171,5 +252,6 @@ frappe.ui.form.on("Request for Quotation", {
 			if (s.code) frm.dashboard.add_indicator(`${__("RxPharmily")}: ${s.code} (${__(s.status || "")})`, s.status === "Cancelled" ? "gray" : "blue");
 			if (s.can_send && s.sendable) frm.add_custom_button(__(s.code ? "Send Again" : "Send to RxPharmily"), () => rx_pharmily.send_rfq(frm), __("RxPharmily"));
 		});
+		rx_pharmily.rfq_responses(frm);
 	},
 });

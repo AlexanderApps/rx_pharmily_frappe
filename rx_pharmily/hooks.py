@@ -43,7 +43,7 @@ doc_events = {
 # while a connection request waits, check RxPharmily for the admin's decision
 scheduler_events = {
 	"daily_long": ["rx_pharmily.sync.full_sync"],
-	"hourly": ["rx_pharmily.mediscope.refresh_badge", "rx_pharmily.mediscope_ask.poll"],
+	"hourly": ["rx_pharmily.mediscope.refresh_badge", "rx_pharmily.mediscope_ask.poll", "rx_pharmily.rfq_responses.poll"],
 	"cron": {"*/5 * * * *": ["rx_pharmily.api.check_request"]},
 }
 

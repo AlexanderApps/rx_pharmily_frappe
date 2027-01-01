@@ -335,14 +335,20 @@ def send(name: str, options: str | dict) -> dict:
 			},
 		)
 
+	line_ids = _line_ids(published, items) if published else []
+	sent_rows = [r for r in rows if (chosen.get(r) or {}).get("product_id")]  # the order items were built in
 	for row_name, r in rows.items():
 		line = chosen.get(row_name) or {}
 		if line.get("product_id") and published:
-			values = {"rx_pharmily_product_id": line["product_id"], "rx_pharmily_line_status": LINE_SENT, "rx_pharmily_formulary_id": None}
+			i = sent_rows.index(row_name)
+			values = {"rx_pharmily_product_id": line["product_id"], "rx_pharmily_line_status": LINE_SENT, "rx_pharmily_formulary_id": None,
+				"rx_pharmily_rfq_item_id": line_ids[i] if i < len(line_ids) else None}
 		elif asked.get(row_name):
-			values = {"rx_pharmily_product_id": None, "rx_pharmily_line_status": LINE_FORMULARY, "rx_pharmily_formulary_id": asked[row_name]}
+			values = {"rx_pharmily_product_id": None, "rx_pharmily_line_status": LINE_FORMULARY, "rx_pharmily_formulary_id": asked[row_name],
+				"rx_pharmily_rfq_item_id": None}
 		else:
-			values = {"rx_pharmily_product_id": None, "rx_pharmily_line_status": LINE_NOT_SENT, "rx_pharmily_formulary_id": None}
+			values = {"rx_pharmily_product_id": None, "rx_pharmily_line_status": LINE_NOT_SENT, "rx_pharmily_formulary_id": None,
+				"rx_pharmily_rfq_item_id": None}
 		frappe.db.set_value(RFQ_ITEM, row_name, values, update_modified=False)
 
 	if published:
@@ -373,6 +379,23 @@ def send(name: str, options: str | dict) -> dict:
 		"formulary": len(asked),
 		"not_sent": len(rows) - sent - len(asked),
 	}
+
+
+def _line_ids(published: dict, items: list[dict]) -> list[str | None]:
+	"""Which RxRFQ line each sent line became: item_ids come back in the order sent. A retry
+	that found the RxRFQ already made gets its items instead, matched by product and quantity."""
+	if published.get("item_ids"):
+		return list(published["item_ids"])
+	left = list(published.get("items") or [])
+	out = []
+	for it in items:
+		hit = next((x for x in left if x.get("product_id") == it["product_id"] and flt(x.get("quantity")) == flt(it["quantity"])), None) or next(
+			(x for x in left if x.get("product_id") == it["product_id"]), None
+		)
+		if hit:
+			left.remove(hit)
+		out.append(hit.get("id") if hit else None)
+	return out
 
 
 def _remember(choices: dict[str, str]) -> None:

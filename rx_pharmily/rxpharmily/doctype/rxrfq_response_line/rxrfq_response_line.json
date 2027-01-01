@@ -1,0 +1,148 @@
+{
+ "actions": [],
+ "creation": "2027-01-01 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "item_code",
+  "item_name",
+  "product_name",
+  "qty",
+  "uom",
+  "rate",
+  "amount",
+  "is_lowest",
+  "offered_alternative",
+  "alternative",
+  "comment",
+  "units_per_pack",
+  "rfq_item",
+  "rxrfq_item_id",
+  "product_id"
+ ],
+ "fields": [
+  {
+   "read_only": 1,
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "options": "Item",
+   "label": "Item",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "read_only": 1,
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "product_name",
+   "fieldtype": "Data",
+   "label": "RxPharmily Product",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "read_only": 1,
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "UOM",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "label": "Rate",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "is_lowest",
+   "fieldtype": "Check",
+   "label": "Lowest Rate",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "The lowest rate for this line among the responses"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "offered_alternative",
+   "fieldtype": "Check",
+   "label": "Alternative",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "alternative",
+   "fieldtype": "Small Text",
+   "label": "Alternative Offered"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Comment"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "units_per_pack",
+   "fieldtype": "Float",
+   "label": "Units per Pack"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "rfq_item",
+   "fieldtype": "Data",
+   "label": "RFQ Line",
+   "hidden": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "rxrfq_item_id",
+   "fieldtype": "Data",
+   "label": "RxRFQ Line",
+   "hidden": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "product_id",
+   "fieldtype": "Data",
+   "label": "RxPharmily Product ID",
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "modified": "2027-01-01 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "RxPharmily",
+ "name": "RxRFQ Response Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

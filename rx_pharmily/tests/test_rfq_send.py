@@ -65,8 +65,10 @@ class TestSendRFQ(IntegrationTestCase):
 				ref = args["p_rfq"]["source_ref"]
 				if ref in self.remote:
 					return {**self.remote[ref], "existing": True}
-				self.remote[ref] = {"id": frappe.generate_hash(length=12), "code": f"RFQ-{len(self.remote) + 1700000000000}", "status": "published"}
-				return {**self.remote[ref], "existing": False}
+				ids = [f"ri-{len(self.remote)}-{i}" for i, _ in enumerate(args["p_rfq"]["items"])]
+				self.remote[ref] = {"id": frappe.generate_hash(length=12), "code": f"RFQ-{len(self.remote) + 1700000000000}", "status": "published",
+					"items": [{"id": x, "product_id": it["product_id"], "quantity": it["quantity"]} for x, it in zip(ids, args["p_rfq"]["items"])]}
+				return {**{k: v for k, v in self.remote[ref].items() if k != "items"}, "item_ids": ids, "existing": False}
 			if name == "erp_request_formulary":
 				return [{"key": line["key"], "id": f"fr-{line['key']}", "status": "pending", "existing": False} for line in args["p_request"]["lines"]]
 			if name == "record_quote_choices":
@@ -182,6 +184,14 @@ class TestSendRFQ(IntegrationTestCase):
 		self.assertEqual(status["_RXS-AMOX"], ("Sent", P_AMOX, None))
 		self.assertEqual(status["_RXS-ZZ"][0], "Formulary requested")
 		self.assertTrue(status["_RXS-ZZ"][2].startswith("fr-"))
+		line_ids = {i.item_code: i.rx_pharmily_rfq_item_id for i in doc.items}
+		self.assertEqual(line_ids, {"_RXS-AMOX": "ri-0-0", "_RXS-PCM": "ri-0-1", "_RXS-ZZ": None})
+
+	def test_line_ids_on_a_retry_match_product_and_quantity(self):
+		got = rs._line_ids({"items": [{"id": "b", "product_id": "p1", "quantity": 7}, {"id": "a", "product_id": "p1", "quantity": 5},
+			{"id": "c", "product_id": "p2", "quantity": 1}]}, [{"product_id": "p1", "quantity": 5}, {"product_id": "p1", "quantity": 7},
+			{"product_id": "p2", "quantity": 3}, {"product_id": "p3", "quantity": 1}])
+		self.assertEqual(got, ["a", "b", "c", None])
 
 	def test_sent_once_then_again_after_cancel(self):
 		doc = self._rfq()

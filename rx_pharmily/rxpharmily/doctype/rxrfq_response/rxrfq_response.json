@@ -1,0 +1,337 @@
+{
+ "actions": [],
+ "creation": "2027-01-01 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "request_for_quotation",
+  "facility_name",
+  "status",
+  "cb1",
+  "grand_total",
+  "currency",
+  "lines_quoted",
+  "lines_asked",
+  "cb2",
+  "quote_valid_until",
+  "estimated_delivery_date",
+  "submitted_at",
+  "rxrfq_code",
+  "sb_lines",
+  "lines",
+  "sb_costs",
+  "costs",
+  "cb3",
+  "total_items_amount",
+  "total_required_costs",
+  "total_optional_costs",
+  "sb_terms",
+  "payment_terms",
+  "incoterms",
+  "comment",
+  "cb4",
+  "facility_phone",
+  "facility_email",
+  "facility_region",
+  "facility_address",
+  "sb_erp",
+  "supplier",
+  "supplier_quotation",
+  "changed_on_rxpharmily",
+  "cb5",
+  "last_synced",
+  "response_id",
+  "facility_id",
+  "content_hash"
+ ],
+ "fields": [
+  {
+   "read_only": 1,
+   "fieldname": "request_for_quotation",
+   "fieldtype": "Link",
+   "options": "Request for Quotation",
+   "label": "Request for Quotation",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "facility_name",
+   "fieldtype": "Data",
+   "label": "Facility",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Submitted\nUnder Review\nAccepted\nRejected\nWithdrawn",
+   "default": "Submitted",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "grand_total",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "label": "Grand Total",
+   "in_list_view": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "label": "Currency"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "lines_quoted",
+   "fieldtype": "Int",
+   "label": "Lines Quoted"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "lines_asked",
+   "fieldtype": "Int",
+   "label": "Lines Asked"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "quote_valid_until",
+   "fieldtype": "Date",
+   "label": "Valid Until",
+   "in_list_view": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "estimated_delivery_date",
+   "fieldtype": "Date",
+   "label": "Delivery By"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "submitted_at",
+   "fieldtype": "Datetime",
+   "label": "Submitted On"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "rxrfq_code",
+   "fieldtype": "Data",
+   "label": "RxRFQ"
+  },
+  {
+   "fieldname": "sb_lines",
+   "fieldtype": "Section Break",
+   "label": "Lines"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "options": "RxRFQ Response Line",
+   "label": "Lines"
+  },
+  {
+   "fieldname": "sb_costs",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "costs",
+   "fieldtype": "Table",
+   "options": "RxRFQ Response Cost",
+   "label": "Extra Costs"
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "total_items_amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "label": "Items"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "total_required_costs",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "label": "Required Costs"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "total_optional_costs",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "label": "Optional Costs"
+  },
+  {
+   "fieldname": "sb_terms",
+   "fieldtype": "Section Break",
+   "label": "Terms and Contact"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "payment_terms",
+   "fieldtype": "Small Text",
+   "label": "Payment Terms"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "incoterms",
+   "fieldtype": "Data",
+   "label": "Incoterms"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "comment",
+   "fieldtype": "Small Text",
+   "label": "Their Note"
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "facility_phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "description": "Shown when the facility shares it, or once you award it"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "facility_email",
+   "fieldtype": "Data",
+   "label": "Email"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "facility_region",
+   "fieldtype": "Data",
+   "label": "Region"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "facility_address",
+   "fieldtype": "Small Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "sb_erp",
+   "fieldtype": "Section Break",
+   "label": "In ERPNext"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "options": "Supplier",
+   "label": "Supplier"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "supplier_quotation",
+   "fieldtype": "Link",
+   "options": "Supplier Quotation",
+   "label": "Supplier Quotation",
+   "in_list_view": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "changed_on_rxpharmily",
+   "fieldtype": "Check",
+   "label": "Changed on RxPharmily",
+   "description": "Edited on RxPharmily after its Supplier Quotation was submitted"
+  },
+  {
+   "fieldname": "cb5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "last_synced",
+   "fieldtype": "Datetime",
+   "label": "Last Updated"
+  },
+  {
+   "read_only": 1,
+   "fieldname": "response_id",
+   "fieldtype": "Data",
+   "label": "RxPharmily Response ID",
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "facility_id",
+   "fieldtype": "Data",
+   "label": "RxPharmily Facility ID",
+   "hidden": 1
+  },
+  {
+   "read_only": 1,
+   "fieldname": "content_hash",
+   "fieldtype": "Data",
+   "label": "Content Hash",
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "modified": "2027-01-01 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "RxPharmily",
+ "name": "RxRFQ Response",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "delete": 1
+  },
+  {
+   "role": "Purchase Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Purchase User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "RXR-.#####",
+ "naming_rule": "Expression (old style)",
+ "in_create": 1,
+ "track_changes": 1,
+ "title_field": "facility_name",
+ "show_title_field_in_link": 1,
+ "description": "A facility's response on RxPharmily to an RxRFQ sent from an ERPNext Request for Quotation. A copy, kept up to date; never submitted."
+}
