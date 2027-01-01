@@ -129,6 +129,7 @@ def apply(rfq_name: str, row: dict) -> int:
 	for gone in frappe.get_all(RESPONSE, {"request_for_quotation": rfq_name, "status": ("!=", "Withdrawn"), "response_id": ("not in", seen or [""])}, pluck="name"):
 		frappe.db.set_value(RESPONSE, gone, "status", "Withdrawn", update_modified=False)
 
+	_follow_award(rfq, row.get("awarded_response_id"))
 	if new or changed:
 		_mark_lowest(rfq_name)
 	for doc in changed:
@@ -201,6 +202,17 @@ def _fill(doc, rfq, resp: dict, rows: dict, by_product: dict, names: dict, asked
 		doc.append("costs", {"cost_type": (c.get("type") or "other").title(), "description": c.get("description"), "amount": flt(c.get("amount")), "required": cint(bool(c.get("required")))})
 
 
+def _follow_award(rfq, response_id: str | None) -> None:
+	"""The RFQ's "Awarded To", whether the award was made here or in the RxPharmily app."""
+	awarded = frappe.db.get_value(RESPONSE, {"response_id": response_id}, "name") if response_id else None
+	if awarded == rfq.get("rx_pharmily_awarded_response"):
+		return
+	rfq.db_set("rx_pharmily_awarded_response", awarded, update_modified=False)
+	if awarded:
+		who = frappe.db.get_value(RESPONSE, awarded, "facility_name")
+		rfq.add_comment("Info", _("Awarded on RxPharmily to {0} ({1}).").format(who, awarded))
+
+
 def _mark_lowest(rfq_name: str) -> None:
 	"""The lowest rate per RFQ line among the live responses (not withdrawn)."""
 	live = frappe.get_all(RESPONSE, {"request_for_quotation": rfq_name, "status": ("!=", "Withdrawn")}, pluck="name")
@@ -271,15 +283,19 @@ def responses(name: str) -> dict:
 		out.append(
 			{
 				**{k: r.get(k) for k in ("name", "facility_name", "status", "grand_total", "currency", "quote_valid_until", "estimated_delivery_date",
-					"lines_quoted", "lines_asked", "supplier_quotation", "changed_on_rxpharmily", "payment_terms", "comment",
+					"lines_quoted", "lines_asked", "supplier_quotation", "purchase_order", "changed_on_rxpharmily", "payment_terms", "comment",
 					"facility_phone", "facility_email", "total_required_costs", "total_optional_costs")},
 				"lines": [{k: ln.get(k) for k in ("item_code", "item_name", "product_name", "qty", "uom", "rate", "amount", "is_lowest",
 					"offered_alternative", "alternative", "comment")} for ln in doc.lines],
 				"costs": [{k: c.get(k) for k in ("cost_type", "description", "amount", "required")} for c in doc.costs],
 			}
 		)
+	from rx_pharmily.rfq_actions import AWARDABLE
+
 	return {
 		"responses": out,
+		"awarded": rfq.get("rx_pharmily_awarded_response"),
+		"can_award": rfq.get("rx_pharmily_rxrfq_status") in AWARDABLE and not rfq.get("rx_pharmily_awarded_response"),
 		"status": rfq.get("rx_pharmily_rxrfq_status"),
 		"last_checked": rfq.get("rx_pharmily_last_checked"),
 		"can_act": can_send() and frappe.has_permission("Supplier Quotation", "create"),

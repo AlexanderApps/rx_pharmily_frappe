@@ -37,6 +37,7 @@
   "sb_erp",
   "supplier",
   "supplier_quotation",
+  "purchase_order",
   "changed_on_rxpharmily",
   "cb5",
   "last_synced",
@@ -255,6 +256,13 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "purchase_order",
+   "fieldtype": "Link",
+   "options": "Purchase Order",
+   "label": "Purchase Order",
+   "read_only": 1
+  },
+  {
    "read_only": 1,
    "fieldname": "changed_on_rxpharmily",
    "fieldtype": "Check",
@@ -295,7 +303,7 @@
   }
  ],
  "links": [],
- "modified": "2027-01-01 10:00:00.000000",
+ "modified": "2027-01-01 10:10:00.000000",
  "modified_by": "Administrator",
  "module": "RxPharmily",
  "name": "RxRFQ Response",

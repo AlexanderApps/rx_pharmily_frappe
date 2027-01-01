@@ -184,15 +184,25 @@ rx_pharmily.rfq_responses = function (frm) {
 		if (rows.length) {
 			html += `<table class="table table-bordered" style="margin:0"><thead><tr>
 				<th>${__("Facility")}</th><th class="text-right">${__("Total")}</th><th>${__("Valid Until")}</th><th>${__("Delivery By")}</th>
-				<th>${__("Lines")}</th><th>${__("Status")}</th><th>${__("Supplier Quotation")}</th></tr></thead><tbody>`;
+				<th>${__("Lines")}</th><th>${__("Status")}</th><th>${__("In ERPNext")}</th></tr></thead><tbody>`;
 			rows.forEach((r, i) => {
-				const sq = r.supplier_quotation
-					? `<a href="/app/supplier-quotation/${encodeURIComponent(r.supplier_quotation)}">${esc(r.supplier_quotation)}</a>${r.changed_on_rxpharmily ? ` <span class="indicator-pill yellow">${__("changed")}</span>` : ""}`
-					: m.can_act && r.status !== "Withdrawn"
-					? `<button class="btn btn-xs btn-default rxr-make" data-name="${esc(r.name)}">${frappe.utils.icon("add", "xs")} ${__("Make")}</button>`
-					: "—";
+				const btn = (cls, icon, label) => `<button class="btn btn-xs btn-default ${cls}" data-name="${esc(r.name)}" style="margin:0 4px 4px 0">${frappe.utils.icon(icon, "xs")} ${label}</button>`;
+				const won = m.awarded === r.name;
+				const link = (dt, v) => `<a href="/app/${frappe.router.slug(dt)}/${encodeURIComponent(v)}">${esc(v)}</a>`;
+				let sq = r.supplier_quotation
+					? `${link("Supplier Quotation", r.supplier_quotation)}${r.changed_on_rxpharmily ? ` <span class="indicator-pill yellow">${__("changed")}</span>` : ""}`
+					: "";
+				if (r.purchase_order) sq += `<div>${link("Purchase Order", r.purchase_order)}</div>`;
+				const live = r.status !== "Withdrawn";
+				let acts = "";
+				if (m.can_act && live) {
+					if (!r.supplier_quotation && (!m.awarded || won)) acts += btn("rxr-make", "add", __("Quotation"));
+					if (m.can_award) acts += btn("rxr-award", "check", __("Award"));
+					if (won && !r.purchase_order) acts += btn("rxr-po btn-primary", "add", __("Purchase Order"));
+				}
+				sq = [sq, acts ? `<div style="margin-top:${sq ? 4 : 0}px">${acts}</div>` : ""].filter(Boolean).join("") || "—";
 				html += `<tr class="rxr-row" data-i="${i}" style="cursor:pointer">
-					<td><a href="/app/rxrfq-response/${encodeURIComponent(r.name)}">${esc(r.facility_name)}</a>${i === 0 && r.status !== "Withdrawn" ? ` <span class="indicator-pill green">${__("lowest total")}</span>` : ""}</td>
+					<td><a href="/app/rxrfq-response/${encodeURIComponent(r.name)}">${esc(r.facility_name)}</a>${won ? ` <span class="indicator-pill green">${__("awarded")}</span>` : i === 0 && live && !m.awarded ? ` <span class="indicator-pill blue">${__("lowest total")}</span>` : ""}</td>
 					<td class="text-right" style="white-space:nowrap">${money(r.grand_total, r.currency)}</td><td style="white-space:nowrap">${date(r.quote_valid_until)}</td><td style="white-space:nowrap">${date(r.estimated_delivery_date)}</td>
 					<td>${r.lines_quoted} / ${r.lines_asked}</td><td><span class="indicator-pill ${pill[r.status] || "gray"}">${__(r.status)}</span></td><td>${sq}</td></tr>
 					<tr class="rxr-detail" data-i="${i}" style="display:none"><td colspan="7" style="background:var(--subtle-fg)">${rx_pharmily.rfq_response_detail(r, money)}</td></tr>`;
@@ -212,6 +222,25 @@ rx_pharmily.rfq_responses = function (frm) {
 		field.$wrapper.find(".rxr-row").on("click", function (e) {
 			if ($(e.target).closest("a,button").length) return;
 			field.$wrapper.find(`.rxr-detail[data-i="${this.dataset.i}"]`).toggle();
+		});
+		field.$wrapper.find(".rxr-award").on("click", function () {
+			const r = rows.find((x) => x.name === this.dataset.name);
+			frappe.confirm(
+				__("Award this RxRFQ to {0} for {1}? RxPharmily tells every facility that responded: {0} is accepted, the others are not. This can't be undone.", [
+					`<b>${esc(r.facility_name)}</b>`,
+					money(r.grand_total, r.currency),
+				]),
+				() =>
+					frappe.call({ method: "rx_pharmily.rfq_actions.award", args: { response: r.name }, freeze: true }).then(() => {
+						frappe.show_alert({ message: __("Awarded to {0}", [r.facility_name]), indicator: "green" });
+						frm.reload_doc();
+					})
+			);
+		});
+		field.$wrapper.find(".rxr-po").on("click", function () {
+			frappe.call({ method: "rx_pharmily.rfq_actions.make_purchase_order", args: { response: this.dataset.name }, freeze: true }).then(
+				({ message: po }) => po && frappe.set_route("Form", "Purchase Order", po)
+			);
 		});
 		field.$wrapper.find(".rxr-make").on("click", function () {
 			frappe.call({ method: "rx_pharmily.rfq_responses.make_supplier_quotation", args: { response: this.dataset.name }, freeze: true }).then(
@@ -244,6 +273,39 @@ rx_pharmily.rfq_response_detail = function (r, money) {
 	return h + (more.length ? `<div class="small" style="margin-top:6px">${more.join("<br>")}</div>` : "");
 };
 
+// Close, Cancel and Extend on RxPharmily (rfq_actions.py); RxPharmily's status comes back.
+rx_pharmily.rfq_actions = function (frm, status) {
+	const call = (method, args, done) =>
+		frappe.call({ method: `rx_pharmily.rfq_actions.${method}`, args: { name: frm.doc.name, ...args }, freeze: true }).then(() => {
+			frappe.show_alert({ message: done, indicator: "green" });
+			frm.reload_doc();
+		});
+	const group = __("RxPharmily");
+	if (["Published", "Expired", "Closed"].includes(status))
+		frm.add_custom_button(__("Extend Deadline"), () => {
+			const d = new frappe.ui.Dialog({
+				title: __("Extend Deadline"),
+				fields: [
+					{ fieldname: "deadline", fieldtype: "Datetime", label: __("New Deadline"), reqd: 1, default: frm.doc.rx_pharmily_deadline,
+						description: __("Must be before the delivery date you asked for. A closed or expired RxRFQ opens again.") },
+				],
+				primary_action_label: __("Extend"),
+				primary_action: ({ deadline }) => {
+					d.hide();
+					call("extend", { deadline }, __("Deadline moved"));
+				},
+			});
+			d.show();
+		}, group);
+	if (["Published", "Expired"].includes(status))
+		frm.add_custom_button(__("Close to Responses"), () =>
+			frappe.confirm(__("Stop taking responses? You can still award it, or extend the deadline to open it again."), () => call("close", {}, __("Closed"))), group);
+	if (["Published", "Expired", "Closed"].includes(status) && !frm.doc.rx_pharmily_awarded_response)
+		frm.add_custom_button(__("Cancel on RxPharmily"), () =>
+			frappe.confirm(__("Cancel this RxRFQ on RxPharmily? Facilities can't respond or be awarded. You can send the RFQ again afterwards."),
+				() => call("cancel", {}, __("Cancelled on RxPharmily"))), group);
+};
+
 frappe.ui.form.on("Request for Quotation", {
 	refresh(frm) {
 		if (frm.doc.docstatus !== 1) return;
@@ -251,6 +313,7 @@ frappe.ui.form.on("Request for Quotation", {
 			if (!s) return;
 			if (s.code) frm.dashboard.add_indicator(`${__("RxPharmily")}: ${s.code} (${__(s.status || "")})`, s.status === "Cancelled" ? "gray" : "blue");
 			if (s.can_send && s.sendable) frm.add_custom_button(__(s.code ? "Send Again" : "Send to RxPharmily"), () => rx_pharmily.send_rfq(frm), __("RxPharmily"));
+			if (s.can_send && s.code) rx_pharmily.rfq_actions(frm, s.status);
 		});
 		rx_pharmily.rfq_responses(frm);
 	},

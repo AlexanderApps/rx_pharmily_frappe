@@ -31,7 +31,9 @@ def _resp(rid, facility, amox_rate, pcm_rate=None, **kw):
 		"incoterms": "DAP", "comment": "Thanks", **kw}
 
 
-class TestRFQResponses(IntegrationTestCase):
+class RFQBase(IntegrationTestCase):
+	"""A sent RFQ and its RxRFQ on a pretend RxPharmily (also used by test_rfq_actions)."""
+
 	def setUp(self):
 		frappe.set_user("Administrator")
 		for user, roles in ((BUYER, ["Purchase Manager", "Purchase User"]), (NOBODY, ["Purchase User"])):
@@ -57,6 +59,8 @@ class TestRFQResponses(IntegrationTestCase):
 			self.calls.append((name, args))
 			if name == "erp_my_rfqs":
 				return [copy.deepcopy(self.remote)] if self.rxrfq in args["p_ids"] else []
+			if name == "erp_rfq_action":
+				return self._action(args)
 			raise AssertionError(name)
 
 		self.patch = patch.object(client, "rpc", side_effect=rpc)
@@ -83,9 +87,31 @@ class TestRFQResponses(IntegrationTestCase):
 		doc.reload()
 		return doc
 
+	def _action(self, args):
+		"""erp_rfq_action, as the database does it."""
+		r, act = self.remote, args["p_action"]
+		assert args["p_rfq_id"] == self.rxrfq
+		if act == "close":
+			assert r["status"] in ("published", "expired"), r["status"]
+			r["status"] = "closed"
+		elif act == "cancel":
+			assert r["status"] not in ("awarded", "cancelled")
+			r["status"] = "cancelled"
+		elif act == "extend":
+			assert r["status"] in ("published", "expired", "closed")
+			r.update(status="published", deadline=args["p_deadline"])
+		elif act == "award":
+			assert r["status"] in ("published", "expired", "closed")
+			r.update(status="awarded", awarded_response_id=args["p_response_id"])
+			for x in r["responses"]:
+				x["status"] = "accepted" if x["id"] == args["p_response_id"] else "rejected"
+		return {"id": self.rxrfq, "status": r["status"]}
+
 	def _responses(self):
 		return {r.facility_name: frappe.get_doc(rr.RESPONSE, r.name) for r in frappe.get_all(rr.RESPONSE, {"request_for_quotation": self.rfq.name}, ["name", "facility_name"])}
 
+
+class TestRFQResponses(RFQBase):
 	# ---- reading ---------------------------------------------------------------------------
 
 	def test_nothing_yet(self):
