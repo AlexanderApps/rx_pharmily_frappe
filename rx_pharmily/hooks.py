@@ -13,6 +13,8 @@ doctype_js = {
 	# Ask on MediScope (rx_stock's Pings and Customer Requests)
 	"Rx Ping": "public/js/rx_ping.js",
 	"Rx Customer Request": "public/js/rx_customer_request.js",
+	# Send to RxPharmily (rfq_send)
+	"Request for Quotation": "public/js/request_for_quotation.js",
 }
 doctype_list_js = {
 	"Quotation": "public/js/quotation_list.js",
@@ -33,6 +35,8 @@ doc_events = {
 		"on_trash": "rx_pharmily.sync.on_price_change",
 	},
 	"Item": {"on_update": "rx_pharmily.sync.on_item_change"},
+	# the placeholder "RxPharmily" supplier on an RFQ never gets an email
+	"Request for Quotation": {"validate": "rx_pharmily.rfq_send.on_rfq_validate"},
 }
 
 # the full list every night: catches anything a single push missed

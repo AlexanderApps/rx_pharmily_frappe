@@ -11,7 +11,7 @@ from frappe.utils import format_datetime
 SETTINGS = "RxPharmily Settings"
 DESK = "/app/rxpharmily-settings"
 # shown and saved in RxPharm Plus, once connected (the desk form shows them only then too)
-SECTIONS = ("sb_prices", "sb_mediscope")
+SECTIONS = ("sb_prices", "sb_mediscope", "sb_rxrfq_send")
 
 
 def connection() -> dict:

@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-11-26 13:00:00.000000",
- "modified": "2026-12-04 19:10:00.000000",
+ "modified": "2027-01-01 09:29:56.767637",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",
@@ -30,7 +30,9 @@
   "mediscope_enabled",
   "cb_mediscope",
   "mediscope_roles",
-  "mediscope_ask_roles"
+  "mediscope_ask_roles",
+  "sb_rxrfq_send",
+  "rxrfq_send_roles"
  ],
  "fields": [
   {
@@ -162,6 +164,20 @@
    "label": "Who Can Ask",
    "description": "Empty: Sales User, Stock User, Stock Manager, Purchase User and Purchase Manager (and their rx_setup variants, e.g. the Dispenser's). System Managers always can.",
    "depends_on": "mediscope_enabled"
+  },
+  {
+   "fieldname": "sb_rxrfq_send",
+   "fieldtype": "Section Break",
+   "label": "Sending RxRFQs",
+   "depends_on": "eval:doc.status=='Connected'",
+   "description": "Publish an ERPNext Request for Quotation on RxPharmily; the responses come back to it."
+  },
+  {
+   "fieldname": "rxrfq_send_roles",
+   "fieldtype": "Table",
+   "label": "Who Can Send RxRFQs",
+   "options": "Has Role",
+   "description": "They can also award, close, cancel and extend them. Empty: Purchase Manager."
   }
  ],
  "permissions": [

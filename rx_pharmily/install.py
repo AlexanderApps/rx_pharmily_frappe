@@ -100,24 +100,73 @@ def ensure_fields():
 				_hidden("rx_pharmily_product_id", "RxPharmily Product", "rx_pharmily_rfq_item_id"),
 				_hidden("rx_pharmily_rfq_uom", "RxRFQ Unit", "rx_pharmily_product_id"),
 			],
+			# Sending RxRFQs (rfq_send): where an ERPNext RFQ went on RxPharmily. Set after
+			# submit, so allow_on_submit; a copy or an amendment starts unsent.
+			"Supplier": [
+				{
+					**_hidden("rx_pharmily_facility_id", "RxPharmily Facility", "supplier_group"),
+					"hidden": 0,
+					"search_index": 1,
+					"description": "This supplier's facility on RxPharmily: it can be invited to your RxRFQs",
+				}
+			],
+			"Request for Quotation": [
+				{
+					"fieldname": "rx_pharmily_section",
+					"fieldtype": "Section Break",
+					"label": "RxPharmily",
+					"insert_after": "items",
+					"collapsible": 1,
+					"depends_on": "rx_pharmily_rxrfq_code",
+					"module": "RxPharmily",
+				},
+				{**_hidden("rx_pharmily_rxrfq_code", "RxRFQ", "rx_pharmily_section"), "hidden": 0,
+				 "allow_on_submit": 1, "in_standard_filter": 1, "in_list_view": 0},
+				{**_hidden("rx_pharmily_rxrfq_status", "RxRFQ Status", "rx_pharmily_rxrfq_code"), "hidden": 0,
+				 "allow_on_submit": 1},
+				{**_hidden("rx_pharmily_deadline", "Responses By", "rx_pharmily_rxrfq_status"), "fieldtype": "Datetime",
+				 "hidden": 0, "allow_on_submit": 1},
+				{"fieldname": "rx_pharmily_cb", "fieldtype": "Column Break", "insert_after": "rx_pharmily_deadline",
+				 "module": "RxPharmily"},
+				{**_hidden("rx_pharmily_visibility", "Visible To", "rx_pharmily_cb"), "hidden": 0, "allow_on_submit": 1},
+				{**_hidden("rx_pharmily_min_shelf_life", "Minimum Shelf Life (Months)", "rx_pharmily_visibility"),
+				 "fieldtype": "Int", "hidden": 0, "allow_on_submit": 1},
+				{**_hidden("rx_pharmily_last_checked", "Last Checked", "rx_pharmily_min_shelf_life"), "fieldtype": "Datetime",
+				 "hidden": 0, "allow_on_submit": 1},
+				{**_hidden("rx_pharmily_rxrfq_id", "RxRFQ ID", "rx_pharmily_last_checked"), "allow_on_submit": 1},
+			],
+			"Request for Quotation Item": [
+				{**_hidden("rx_pharmily_product_id", "RxPharmily Product", "item_code"), "allow_on_submit": 1},
+				{**_hidden("rx_pharmily_line_status", "On RxPharmily", "rx_pharmily_product_id"), "allow_on_submit": 1,
+				 "hidden": 0, "in_list_view": 0, "columns": 2},
+				{**_hidden("rx_pharmily_formulary_id", "Formulary Request", "rx_pharmily_line_status"), "allow_on_submit": 1},
+			],
 		},
 		update=True,
 	)
-	for dt in ("Item", "Customer", "Quotation", "Sales Order", "Quotation Item", "Sales Order Item"):
+	for dt in ("Item", "Customer", "Quotation", "Sales Order", "Quotation Item", "Sales Order Item", "Supplier",
+			"Request for Quotation", "Request for Quotation Item"):
 		frappe.clear_cache(doctype=dt)
 	apply_switch()
+	from rx_pharmily.rfq_send import ensure_placeholder_supplier
+
+	ensure_placeholder_supplier()
 
 
 # what each field is while RxPharmily is switched off in Rx Setup (as made above when on)
 OFF = {
 	("Item", SHARE): {"hidden": 1},
 	("Customer", "rx_pharmily_facility_id"): {"hidden": 1},
+	("Supplier", "rx_pharmily_facility_id"): {"hidden": 1},
+	("Request for Quotation", "rx_pharmily_rxrfq_code"): {"in_standard_filter": 0},
 	("Quotation", "rx_pharmily_rfq"): {"in_standard_filter": 0},
 	("Sales Order", "rx_pharmily_rfq"): {"in_standard_filter": 0},
 }
 ON = {
 	("Item", SHARE): {"hidden": 0},
 	("Customer", "rx_pharmily_facility_id"): {"hidden": 0},
+	("Supplier", "rx_pharmily_facility_id"): {"hidden": 0},
+	("Request for Quotation", "rx_pharmily_rxrfq_code"): {"in_standard_filter": 1},
 	("Quotation", "rx_pharmily_rfq"): {"in_standard_filter": 1},
 	("Sales Order", "rx_pharmily_rfq"): {"in_standard_filter": 1},
 }

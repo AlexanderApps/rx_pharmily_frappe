@@ -1,0 +1,175 @@
+// Send to RxPharmily: publish a submitted Request for Quotation as an RxRFQ (rfq_send.py).
+// Each line is matched to an RxPharmily product; a line without one isn't sent, and can be
+// put forward for the RxPharmily catalogue instead.
+frappe.provide("rx_pharmily");
+
+rx_pharmily.rfq_badge = function (confidence, m) {
+	const c = +confidence || 0;
+	const [cls, word] = c >= m.sure ? ["green", __("sure")] : c >= m.check ? ["yellow", __("check")] : ["gray", __("unsure")];
+	return `<span class="indicator-pill ${cls}" style="margin-left:6px">${word} ${c}</span>`;
+};
+
+rx_pharmily.send_rfq = function (frm) {
+	frappe.call({ method: "rx_pharmily.rfq_send.defaults", args: { name: frm.doc.name }, freeze: true }).then(({ message: m }) => {
+		const esc = frappe.utils.escape_html;
+		const qty = (l) => `${+parseFloat(l.qty).toFixed(3)} ${esc(l.uom || "")}`;
+		// the chosen one's score shows in the badge beside it
+		const option = (c) => `<option value="${esc(c.id)}">${esc(c.name)}${c.strength && !c.name.includes(c.strength) ? " " + esc(c.strength) : ""}</option>`;
+
+		const d = new frappe.ui.Dialog({
+			title: __("Send to RxPharmily"),
+			size: "extra-large",
+			fields: [
+				{ fieldtype: "HTML", fieldname: "lines_html" },
+				{ fieldtype: "Section Break" },
+				{ fieldtype: "Datetime", fieldname: "deadline", label: __("Responses By"), default: m.deadline, reqd: 1 },
+				{ fieldtype: "Date", fieldname: "delivery_date", label: __("Delivery By"), default: m.delivery_date, reqd: 1 },
+				{ fieldtype: "Column Break" },
+				{
+					fieldtype: "Select",
+					fieldname: "scope",
+					label: __("Visible To"),
+					default: "All",
+					options: [
+						{ value: "All", label: __("All facilities") },
+						{ value: "Region", label: __("Facilities in our region") },
+						{ value: "Facility Type", label: __("A type of facility") },
+						...(m.suppliers.length ? [{ value: "Facilities", label: __("Only suppliers I invite") }] : []),
+					],
+				},
+				{
+					fieldtype: "MultiCheck",
+					fieldname: "facility_types",
+					label: __("Types"),
+					depends_on: "eval:doc.scope=='Facility Type'",
+					options: m.facility_types.map((t) => ({ label: __(t), value: t })),
+					columns: 2,
+				},
+				{
+					fieldtype: "MultiCheck",
+					fieldname: "suppliers",
+					label: __("Invite"),
+					depends_on: "eval:doc.scope=='Facilities'",
+					options: m.suppliers.map((s) => ({ label: s.supplier_name || s.supplier, value: s.supplier, checked: 1 })),
+					columns: 2,
+				},
+				{ fieldtype: "Column Break" },
+				{ fieldtype: "Int", fieldname: "min_shelf_life_months", label: __("Minimum Shelf Life (Months)"), default: 0 },
+				{ fieldtype: "Check", fieldname: "strict_min_shelf_life", label: __("Refuse Shorter Shelf Life"), depends_on: "eval:doc.min_shelf_life_months>0" },
+				{
+					fieldtype: "Check",
+					fieldname: "alternatives",
+					label: __("Alternatives Allowed"),
+					description: __("A supplier may offer another brand of the same medicine."),
+					onchange: () => root.querySelectorAll(".rxs-alt").forEach((c) => (c.checked = !!d.get_value("alternatives"))),
+				},
+				{ fieldtype: "Section Break" },
+				{ fieldtype: "HTML", fieldname: "note_html", options: m.comment ? `<div class="text-muted small">${__("Message to suppliers")}: ${esc(m.comment)}</div>` : "" },
+			],
+			primary_action_label: __("Send"),
+			primary_action: (v) => {
+				const lines = m.lines.map((l) => {
+					const row = root.querySelector(`[data-row="${CSS.escape(l.row)}"]`);
+					return {
+						row: l.row,
+						product_id: row.querySelector(".rxs-product").value || null,
+						allow_alternatives: row.querySelector(".rxs-alt").checked ? 1 : 0,
+						request_formulary: row.querySelector(".rxs-ask").checked ? 1 : 0,
+					};
+				});
+				if (!lines.some((l) => l.product_id || l.request_formulary)) {
+					frappe.msgprint(__("Choose a product for at least one line."));
+					return;
+				}
+				frappe
+					.call({ method: "rx_pharmily.rfq_send.send", args: { name: frm.doc.name, options: { ...v, lines } }, freeze: true, freeze_message: __("Sending to RxPharmily…") })
+					.then(({ message: r }) => {
+						d.hide();
+						const bits = [];
+						if (r.code) bits.push(__("Published as {0}: {1} line(s).", [`<b>${esc(r.code)}</b>`, r.sent]));
+						if (r.formulary) bits.push(__("{0} product(s) put forward for the RxPharmily catalogue.", [r.formulary]));
+						if (r.not_sent) bits.push(__("{0} line(s) not sent.", [r.not_sent]));
+						frappe.msgprint({ title: __("RxPharmily"), message: bits.join("<br>"), indicator: r.code ? "green" : "blue" });
+						frm.reload_doc();
+					});
+			},
+		});
+
+		// the lines: product picker (candidates, "not sent", search), alternatives, ask-to-add
+		const root = d.fields_dict.lines_html.$wrapper[0];
+		root.innerHTML = `
+			<div class="text-muted small" style="margin-bottom:6px">${__("Each line goes out as the RxPharmily product chosen for it. A line without one isn't sent.")}</div>
+			<table class="table table-bordered" style="margin-bottom:0">
+				<thead><tr><th style="width:32%">${__("Item")}</th><th>${__("RxPharmily Product")}</th><th style="width:11%">${__("Alternatives")}</th></tr></thead>
+				<tbody>${m.lines
+					.map(
+						(l) => `
+					<tr data-row="${esc(l.row)}">
+						<td><div>${esc(l.item_name || l.item_code)}</div><div class="text-muted small">${esc(l.item_code)} · ${qty(l)}</div></td>
+						<td>
+							<div style="display:flex;align-items:center;gap:6px">
+								<select class="form-control input-xs rxs-product" style="flex:1">
+									<option value="">${__("Not sent")}</option>
+									${l.candidates.map(option).join("")}
+								</select>
+								<span class="rxs-badge"></span>
+							</div>
+							<div style="display:flex;gap:6px;margin-top:4px">
+								<input class="form-control input-xs rxs-search" placeholder="${__("Search RxPharmily…")}" style="flex:1">
+							</div>
+							<label class="small rxs-ask-wrap" style="margin:4px 0 0;font-weight:normal"><input type="checkbox" class="rxs-ask" checked> ${__("Ask RxPharmily to add it")}</label>
+						</td>
+						<td style="text-align:center"><input type="checkbox" class="rxs-alt"></td>
+					</tr>`,
+					)
+					.join("")}</tbody>
+			</table>`;
+
+		m.lines.forEach((l) => {
+			const row = root.querySelector(`[data-row="${CSS.escape(l.row)}"]`);
+			const select = row.querySelector(".rxs-product");
+			const found = Object.fromEntries(l.candidates.map((c) => [c.id, c]));
+			const refresh = () => {
+				const c = found[select.value];
+				row.querySelector(".rxs-badge").innerHTML = c ? rx_pharmily.rfq_badge(c.confidence, m) : "";
+				row.querySelector(".rxs-ask-wrap").style.display = select.value ? "none" : "";
+				select.title = c && c.why ? c.why.join(", ") : "";
+			};
+			select.value = l.chosen || "";
+			select.addEventListener("change", refresh);
+			refresh();
+
+			let timer;
+			row.querySelector(".rxs-search").addEventListener("input", (e) => {
+				clearTimeout(timer);
+				const q = e.target.value.trim();
+				if (q.length < 3) return;
+				timer = setTimeout(() => {
+					frappe.call({ method: "rx_pharmily.rfq_send.search_products", args: { query: q } }).then(({ message: list }) => {
+						(list || []).forEach((c) => {
+							if (found[c.id]) return;
+							found[c.id] = c;
+							select.insertAdjacentHTML("beforeend", option(c));
+						});
+						if (list && list.length) {
+							select.value = list[0].id;
+							refresh();
+						}
+					});
+				}, 350);
+			});
+		});
+		d.show();
+	});
+};
+
+frappe.ui.form.on("Request for Quotation", {
+	refresh(frm) {
+		if (frm.doc.docstatus !== 1) return;
+		frappe.call({ method: "rx_pharmily.rfq_send.status", args: { name: frm.doc.name } }).then(({ message: s }) => {
+			if (!s) return;
+			if (s.code) frm.dashboard.add_indicator(`${__("RxPharmily")}: ${s.code} (${__(s.status || "")})`, s.status === "Cancelled" ? "gray" : "blue");
+			if (s.can_send && s.sendable) frm.add_custom_button(__(s.code ? "Send Again" : "Send to RxPharmily"), () => rx_pharmily.send_rfq(frm), __("RxPharmily"));
+		});
+	},
+});
