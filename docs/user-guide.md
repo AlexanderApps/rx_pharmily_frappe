@@ -7,7 +7,9 @@ marketplace. With it you can:
 - turn awards you win into draft Sales Orders;
 - share your selling prices, so RxPharmily can help you quote;
 - answer **MediScope** requests ("does anyone have this?") from other facilities;
-- ask on MediScope yourself, from a Ping or a Customer Request.
+- ask on MediScope yourself, from a Ping or a Customer Request;
+- send your own Requests for Quotation as RxRFQs, then award and order: see the
+  [buying guide](rxrfqs-buying.md).
 
 Connecting is done once by a System Manager: see the [admin guide](admin-guide.md).
 

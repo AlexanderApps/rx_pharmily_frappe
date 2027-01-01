@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import frappe
 
-from rx_pharmily import config, install, mediscope, mediscope_ask, pos, rfqs, sync
+from rx_pharmily import config, install, mediscope, mediscope_ask, pos, rfq_responses, rfqs, sync
 
 
 def field(dt, fieldname, prop):
@@ -42,7 +42,10 @@ class TestSwitch(unittest.TestCase):
 		self.assertEqual(field("Sales Order", "rx_pharmily_rfq", "in_standard_filter"), 0)
 		self.assertEqual(field("Item", install.SHARE, "hidden"), 1)
 		self.assertEqual(field("Customer", "rx_pharmily_facility_id", "hidden"), 1)
+		self.assertEqual(field("Request for Quotation", "rx_pharmily_responses_section", "hidden"), 1)
+		self.assertEqual(field("Request for Quotation Item", "rx_pharmily_line_status", "hidden"), 1)
 		self.switch(1)
+		self.assertEqual(field("Request for Quotation", "rx_pharmily_responses_section", "hidden"), 0)
 		self.assertEqual(field("Quotation", "rx_pharmily_rfq", "in_standard_filter"), 1)
 		self.assertEqual(field("Item", install.SHARE, "hidden"), 0)
 
@@ -62,6 +65,7 @@ class TestSwitch(unittest.TestCase):
 			with patch("rx_pharmily.client.rpc") as rpc:
 				mediscope.refresh_badge()
 				mediscope_ask.poll()
+				rfq_responses.poll()
 				rpc.assert_not_called()
 
 	def test_settings_save_applies_it(self):

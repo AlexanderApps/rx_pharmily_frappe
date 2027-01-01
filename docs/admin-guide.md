@@ -82,6 +82,25 @@ publishes the request on RxPharmily (as a draft, then published, so the app's
 notifications go out as for any request). Answers notify whoever asked (Notification
 Log) and are noted on the Ping or Customer Request.
 
+## Sending RxRFQs
+
+| Setting | Meaning |
+|---|---|
+| **Who Can Send RxRFQs** | Roles that may send RFQs to RxPharmily and award, close, cancel and extend them, add lines and make Supplier Quotations and Purchase Orders from responses. Empty: Purchase Manager. System Managers always can. |
+
+Installing adds:
+- a supplier named **RxPharmily**, a placeholder that never gets email;
+- on the Supplier, **RxPharmily Facility ID**, filled in when a facility's response becomes
+  a Supplier Quotation;
+- on the Request for Quotation and its lines, the RxRFQ's code, status, deadline,
+  visibility and response count, **Awarded To**, and each line's RxPharmily product and
+  state.
+
+Responses are kept as **RxRFQ Response** (not submittable; Purchase Manager and User read,
+System Manager delete). RFQs are published with the connection, so RxPharmily shows the
+facility as the requester. Formulary requests show as "‹facility› via ERPNext", with the
+sender's name in the notes. See the [buying guide](rxrfqs-buying.md) for the flow.
+
 ## Scheduled jobs
 
 | When | Job |
@@ -90,6 +109,7 @@ Log) and are noted on the Ping or Customer Request.
 | Nightly (long queue) | Full price sync |
 | A few seconds after a price or item change | Push that item |
 | Hourly | MediScope: count the requests you can fill (Rx Home badge); fetch answers to your own |
+| Hourly | RxRFQs sent from ERPNext: status and responses (awarded ones for 30 days); formulary requests still waiting |
 
 Pushes never run during a document save, so ERPNext never waits on RxPharmily.
 
@@ -110,7 +130,9 @@ Use only a **publishable** key here, never a service-role key.
 ## RxPharmily side (Supabase)
 
 The ERP functions this app calls live in RxPharmily's Supabase project. They come from
-the RxPharmily repo's `supabase/migrations` (e.g. `erp_submit_response`, `erp_open_mediscope`, `erp_submit_mediscope_response`, `erp_create_mediscope`, `erp_my_mediscope`, `erp_mediscope_action`). After changing
+the RxPharmily repo's `supabase/migrations` (e.g. `erp_submit_response`, `erp_open_mediscope`, `erp_submit_mediscope_response`, `erp_create_mediscope`, `erp_my_mediscope`, `erp_mediscope_action`, and for buying
+`erp_suggest_products`, `erp_create_rfq`, `erp_add_rfq_items`, `erp_my_rfqs`, `erp_rfq_action`,
+`erp_request_formulary`, `erp_formulary_status`). After changing
 them, run from the RxPharmily repo:
 
 ```bash
@@ -129,3 +151,6 @@ carries the 6-digit code. This is set in Supabase → Authentication → Email T
 | Stuck on Waiting for approval | A RxPharmily admin must approve the facility's request. **Check Now** re-checks. |
 | Prices not updating | **Last Error** in the settings; the item's *Share with RxPharmily*; the scheduler is on |
 | No RFQs listed | Only open RFQs for your facility show; awards cover the last 180 days |
+| "Send to RxPharmily" missing on an RFQ | The RFQ must be submitted, the person in Who Can Send RxRFQs, and the connection Connected |
+| Responses not appearing | **Refresh** on the RFQ; the scheduler is on; the RxRFQ may be Cancelled or Removed (status on the RFQ) |
+| "Add a Currency Exchange from … first" | The response is in another currency: add the rate in Currency Exchange |

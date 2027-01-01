@@ -169,6 +169,11 @@ OFF = {
 	("Customer", "rx_pharmily_facility_id"): {"hidden": 1},
 	("Supplier", "rx_pharmily_facility_id"): {"hidden": 1},
 	("Request for Quotation", "rx_pharmily_rxrfq_code"): {"in_standard_filter": 0},
+	("Request for Quotation", "rx_pharmily_section"): {"hidden": 1},
+	("Request for Quotation", "rx_pharmily_response_count"): {"hidden": 1},
+	("Request for Quotation", "rx_pharmily_awarded_response"): {"hidden": 1},
+	("Request for Quotation", "rx_pharmily_responses_section"): {"hidden": 1},
+	("Request for Quotation Item", "rx_pharmily_line_status"): {"hidden": 1},
 	("Quotation", "rx_pharmily_rfq"): {"in_standard_filter": 0},
 	("Sales Order", "rx_pharmily_rfq"): {"in_standard_filter": 0},
 }
@@ -177,6 +182,11 @@ ON = {
 	("Customer", "rx_pharmily_facility_id"): {"hidden": 0},
 	("Supplier", "rx_pharmily_facility_id"): {"hidden": 0},
 	("Request for Quotation", "rx_pharmily_rxrfq_code"): {"in_standard_filter": 1},
+	("Request for Quotation", "rx_pharmily_section"): {"hidden": 0},
+	("Request for Quotation", "rx_pharmily_response_count"): {"hidden": 0},
+	("Request for Quotation", "rx_pharmily_awarded_response"): {"hidden": 0},
+	("Request for Quotation", "rx_pharmily_responses_section"): {"hidden": 0},
+	("Request for Quotation Item", "rx_pharmily_line_status"): {"hidden": 0},
 	("Quotation", "rx_pharmily_rfq"): {"in_standard_filter": 1},
 	("Sales Order", "rx_pharmily_rfq"): {"in_standard_filter": 1},
 }

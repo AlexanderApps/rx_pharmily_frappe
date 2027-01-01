@@ -173,7 +173,7 @@ rx_pharmily.rfq_responses = function (frm) {
 	const date = (v) => (v ? frappe.datetime.str_to_user(v) : "—");
 	const pill = { Submitted: "blue", "Under Review": "yellow", Accepted: "green", Rejected: "red", Withdrawn: "gray" };
 	frappe.call({ method: "rx_pharmily.rfq_responses.responses", args: { name: frm.doc.name } }).then(({ message: m }) => {
-		if (!m) return;
+		if (!m || !m.responses) return; // switched off
 		const rows = m.responses || [];
 		const checked = m.last_checked ? __("Checked {0}", [frappe.datetime.prettyDate(m.last_checked)]) : __("Not checked yet");
 		let html = `<div class="rxr" style="margin-bottom:8px">

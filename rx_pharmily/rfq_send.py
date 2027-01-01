@@ -62,6 +62,8 @@ def status(name: str) -> dict:
 	"""For the form's buttons: may this person send, and where the RFQ went."""
 	doc = frappe.get_doc(RFQ, name)
 	doc.check_permission("read")
+	if not config.switched_on():
+		return {}
 	s = client.settings()
 	return {
 		"can_send": config.switched_on() and s.status == "Connected" and can_send() and doc.docstatus == 1,

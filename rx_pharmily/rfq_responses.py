@@ -287,6 +287,8 @@ def responses(name: str) -> dict:
 	"""The responses section: what's here already (no call to RxPharmily)."""
 	rfq = frappe.get_doc(RFQ, name)
 	rfq.check_permission("read")
+	if not config.switched_on():
+		return {}
 	out = []
 	for r in frappe.get_all(RESPONSE, {"request_for_quotation": name}, ["*"], order_by="grand_total asc, submitted_at asc"):
 		doc = frappe.get_doc(RESPONSE, r.name)

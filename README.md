@@ -10,6 +10,11 @@ Connects a pharmacy's ERPNext to RxPharmily (Supabase).
   submitted Quotation sends it back as your quote, in the RFQ's units.
 - **Awards:** **Get from RxPharmily** on the Sales Order list turns an award you won into
   a draft Sales Order.
+- **Buying (RxRFQs out):** **Send to RxPharmily** on a submitted Request for Quotation
+  publishes it as an RxRFQ, each line matched to an RxPharmily product (unmatched lines can
+  be put forward for the catalogue). Responses come back hourly to the RFQ, cheapest first;
+  **Award**, **Close**, **Cancel** and **Extend Deadline** act on RxPharmily; a response
+  becomes a Supplier Quotation and the awarded one a Purchase Order on request.
 - **MediScope:** the MediScope page lists other facilities' "does anyone have this?"
   requests with your matching item, stock by branch and price; **Respond** sends
   availability, where and cost (never quantities). **Ask on MediScope** on a Ping or a
@@ -39,6 +44,7 @@ RxPharmily works without this app; ERPNext keeps working if RxPharmily is down.
 ## Documentation
 
 - [User guide](docs/user-guide.md): answering RxRFQs, awards, price sharing.
+- [Buying guide](docs/rxrfqs-buying.md): sending RxRFQs, responses, award, Purchase Order.
 - [Admin guide](docs/admin-guide.md): install, connecting, settings, scheduled jobs,
   Supabase side, troubleshooting.
 
