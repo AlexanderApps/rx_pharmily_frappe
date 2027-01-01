@@ -249,27 +249,37 @@ def _follow_quote(resp) -> None:
 
 
 def poll() -> None:
-	"""scheduler (hourly): responses to the RxRFQs still in play."""
-	if not config.switched_on() or client.settings().status != "Connected" or not _watched():
+	"""scheduler (hourly): responses to the RxRFQs still in play, and the formulary requests
+	still waiting (rfq_formulary)."""
+	from rx_pharmily import rfq_formulary
+
+	if not config.switched_on() or client.settings().status != "Connected":
 		return
-	try:
-		sync()
-	except client.RxPharmilyError:
-		client.handled()
+	for step, needed in ((sync, _watched), (rfq_formulary.sync, rfq_formulary._waiting)):
+		if not needed():
+			continue
+		try:
+			step()
+		except client.RxPharmilyError:
+			client.handled()
 
 
 # ---- for the RFQ form ------------------------------------------------------------------------
 
 
 @frappe.whitelist()
-def refresh(name: str) -> int:
+def refresh(name: str) -> dict:
 	"""The RFQ's Refresh: read it from RxPharmily now."""
 	frappe.get_doc(RFQ, name).check_permission("read")
 	if not config.switched_on():
 		frappe.throw(_(config.OFF))
 	if client.settings().status != "Connected":
 		frappe.throw(_("Connect to RxPharmily first (RxPharmily Settings)."))
-	return sync([name])
+	from rx_pharmily import rfq_formulary
+
+	decided = rfq_formulary.sync([name]) if rfq_formulary._waiting([name]) else 0
+	new = sync([name]) if frappe.db.get_value(RFQ, name, "rx_pharmily_rxrfq_id") else 0
+	return {"new": new, "decided": decided}
 
 
 @frappe.whitelist()

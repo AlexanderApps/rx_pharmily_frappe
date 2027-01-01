@@ -68,7 +68,15 @@ def status(name: str) -> dict:
 		"code": doc.get("rx_pharmily_rxrfq_code"),
 		"status": doc.get("rx_pharmily_rxrfq_status"),
 		"sendable": not _is_live(doc),
+		"addable": _addable(doc),
+		"waiting": sum(1 for r in doc.items if r.get("rx_pharmily_line_status") == LINE_FORMULARY),
 	}
+
+
+def _addable(doc) -> int:
+	from rx_pharmily.rfq_formulary import addable, can_add
+
+	return len(addable(doc)) if can_add(doc) else 0
 
 
 def _is_live(doc) -> bool:

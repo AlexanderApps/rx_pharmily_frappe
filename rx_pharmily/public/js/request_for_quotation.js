@@ -213,8 +213,9 @@ rx_pharmily.rfq_responses = function (frm) {
 		field.$wrapper.html(html);
 		field.$wrapper.find(".rxr-refresh").on("click", () =>
 			frappe.call({ method: "rx_pharmily.rfq_responses.refresh", args: { name: frm.doc.name }, freeze: true, freeze_message: __("Checking RxPharmily...") }).then(
-				({ message: n }) => {
-					frappe.show_alert({ message: n ? __("{0} new response(s)", [n]) : __("Up to date"), indicator: n ? "green" : "blue" });
+				({ message: r }) => {
+					const news = [r.new ? __("{0} new response(s)", [r.new]) : "", r.decided ? __("{0} formulary request(s) decided", [r.decided]) : ""].filter(Boolean);
+					frappe.show_alert({ message: news.join(", ") || __("Up to date"), indicator: news.length ? "green" : "blue" });
 					frm.reload_doc();
 				}
 			)
@@ -314,6 +315,21 @@ frappe.ui.form.on("Request for Quotation", {
 			if (s.code) frm.dashboard.add_indicator(`${__("RxPharmily")}: ${s.code} (${__(s.status || "")})`, s.status === "Cancelled" ? "gray" : "blue");
 			if (s.can_send && s.sendable) frm.add_custom_button(__(s.code ? "Send Again" : "Send to RxPharmily"), () => rx_pharmily.send_rfq(frm), __("RxPharmily"));
 			if (s.can_send && s.code) rx_pharmily.rfq_actions(frm, s.status);
+			if (s.can_send && s.addable)
+				frm.add_custom_button(__("Add {0} New Product(s) to RxRFQ", [s.addable]), () =>
+					frappe.call({ method: "rx_pharmily.rfq_formulary.add_to_rxrfq", args: { name: frm.doc.name }, freeze: true }).then(({ message: n }) => {
+						frappe.show_alert({ message: __("{0} line(s) added on RxPharmily", [n]), indicator: "green" });
+						frm.reload_doc();
+					}), __("RxPharmily"));
+			if (s.waiting) {
+				frm.dashboard.add_indicator(__("{0} line(s) waiting to be added to RxPharmily", [s.waiting]), "yellow");
+				if (!s.code)
+					frm.add_custom_button(__("Check Formulary Requests"), () =>
+						frappe.call({ method: "rx_pharmily.rfq_responses.refresh", args: { name: frm.doc.name }, freeze: true }).then(({ message: r }) => {
+							frappe.show_alert({ message: r.decided ? __("{0} formulary request(s) decided", [r.decided]) : __("Still waiting"), indicator: r.decided ? "green" : "blue" });
+							frm.reload_doc();
+						}), __("RxPharmily"));
+			}
 		});
 		rx_pharmily.rfq_responses(frm);
 	},
